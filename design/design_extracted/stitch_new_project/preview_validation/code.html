@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>KINETIC_SCHEMATIC | Validation &amp; Execution</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Inter:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "on-secondary-fixed-variant": "#006544",
+                        "surface-dim": "#060e20",
+                        "surface-tint": "#85adff",
+                        "error-dim": "#d7383b",
+                        "surface-container-low": "#091328",
+                        "secondary": "#69f6b8",
+                        "inverse-on-surface": "#4d556b",
+                        "on-error": "#490006",
+                        "surface-container-highest": "#192540",
+                        "on-primary-fixed": "#000000",
+                        "on-tertiary": "#573500",
+                        "on-secondary": "#005a3c",
+                        "surface-variant": "#192540",
+                        "primary-fixed": "#6e9fff",
+                        "error": "#ff716c",
+                        "primary-container": "#6e9fff",
+                        "tertiary-fixed": "#f8a010",
+                        "on-tertiary-fixed-variant": "#563400",
+                        "secondary-fixed-dim": "#58e7ab",
+                        "on-error-container": "#ffa8a3",
+                        "surface": "#060e20",
+                        "on-background": "#dee5ff",
+                        "on-primary-fixed-variant": "#002a62",
+                        "background": "#060e20",
+                        "surface-container-high": "#141f38",
+                        "inverse-surface": "#faf8ff",
+                        "secondary-fixed": "#69f6b8",
+                        "tertiary-fixed-dim": "#e79400",
+                        "surface-container": "#0f1930",
+                        "primary": "#85adff",
+                        "primary-fixed-dim": "#5391ff",
+                        "on-primary": "#002c66",
+                        "surface-bright": "#1f2b49",
+                        "secondary-container": "#006c49",
+                        "outline-variant": "#40485d",
+                        "inverse-primary": "#005bc4",
+                        "on-tertiary-fixed": "#2a1700",
+                        "on-surface": "#dee5ff",
+                        "on-primary-container": "#002150",
+                        "on-surface-variant": "#a3aac4",
+                        "surface-container-lowest": "#000000",
+                        "tertiary": "#ffb148",
+                        "on-secondary-fixed": "#00452d",
+                        "outline": "#6d758c",
+                        "tertiary-container": "#f8a010",
+                        "on-tertiary-container": "#4a2c00",
+                        "secondary-dim": "#58e7ab",
+                        "on-secondary-container": "#e1ffec",
+                        "primary-dim": "#699cff",
+                        "tertiary-dim": "#e79400",
+                        "error-container": "#9f0519"
+                    },
+                    fontFamily: {
+                        "headline": ["Space Grotesk"],
+                        "body": ["Inter"],
+                        "label": ["Inter"],
+                        "mono": ["JetBrains Mono"]
+                    },
+                    borderRadius: { "DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem" },
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            line-height: 1;
+            text-transform: none;
+            letter-spacing: normal;
+            word-wrap: normal;
+            white-space: nowrap;
+            direction: ltr;
+        }
+        .glass-panel {
+            background: rgba(25, 37, 64, 0.6);
+            backdrop-filter: blur(20px);
+        }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: #060e20; }
+        ::-webkit-scrollbar-thumb { background: #40485d; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #85adff; }
+    </style>
+</head>
+<body class="bg-surface-dim text-on-surface font-body selection:bg-primary selection:text-on-primary">
+<!-- Top Navigation -->
+<nav class="bg-[#060e20] font-['Space_Grotesk'] tracking-tight flex justify-between items-center px-6 h-14 w-full z-50 fixed top-0">
+<div class="text-xl font-bold text-[#85adff] tracking-widest">KINETIC_SCHEMATIC</div>
+<div class="hidden md:flex gap-8 items-center h-full">
+<a class="text-[#40485d] pb-1 hover:text-[#85adff] transition-colors cursor-pointer active:opacity-80" href="#">Dashboard</a>
+<a class="text-[#40485d] pb-1 hover:text-[#85adff] transition-colors cursor-pointer active:opacity-80" href="#">Projects</a>
+<a class="text-[#40485d] pb-1 hover:text-[#85adff] transition-colors cursor-pointer active:opacity-80" href="#">Sources</a>
+<a class="text-[#85adff] border-b-2 border-[#85adff] pb-1 cursor-pointer active:opacity-80" href="#">Canvas</a>
+<a class="text-[#40485d] pb-1 hover:text-[#85adff] transition-colors cursor-pointer active:opacity-80" href="#">Jobs</a>
+</div>
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-[#40485d] hover:text-[#85adff] cursor-pointer">sensors</span>
+<span class="material-symbols-outlined text-[#40485d] hover:text-[#85adff] cursor-pointer">sync</span>
+<span class="material-symbols-outlined text-[#40485d] hover:text-[#85adff] cursor-pointer">settings</span>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-outline-variant">
+<img alt="User Profile" data-alt="professional male user profile portrait with neutral background and sharp focus" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDTQaTCYnmxe4DZ3fGuCd2dUKRuulOjAygdGLlWAUG9Zex3azr5wYNcTOV4pdgGdT_yiKmBUNq-u5xRdJ6l7k4HdrpkTtaNv6Wt_vvSD9CTCmKv6QQQ-XLT1apXrWUrrFDTUxiwHHucJ7Q4IKfFXCGtkPflhTTYm8lhWVDAZDoajJnNvV5KMKAzLfuaqUeAHZi-QVdaPLajQsYY_wRVVD_GoxyXI69-VT7QXyHEJ4PQ4g-VLPpfSPSMXZ1FZh_IGnE8rlxSTZz_TTgg"/>
+</div>
+</div>
+</nav>
+<!-- Side Navigation -->
+<aside class="fixed left-0 top-0 h-full flex flex-col items-center z-40 bg-[#0f1930] w-20 pt-14 shadow-[12px_0_40px_rgba(0,0,0,0.5)]">
+<div class="py-6 flex flex-col gap-1 w-full">
+<div class="flex flex-col items-center justify-center text-[#40485d] w-full py-4 hover:bg-[#192540] hover:text-[#85adff] cursor-pointer transition-all duration-200">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-['Inter'] text-[10px] font-medium uppercase tracking-wider mt-1">Dash</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#40485d] w-full py-4 hover:bg-[#192540] hover:text-[#85adff] cursor-pointer transition-all duration-200">
+<span class="material-symbols-outlined">folder_open</span>
+<span class="font-['Inter'] text-[10px] font-medium uppercase tracking-wider mt-1">Proj</span>
+</div>
+<div class="flex flex-col items-center justify-center bg-[#192540] text-[#85adff] border-r-2 border-[#85adff] w-full py-4">
+<span class="material-symbols-outlined">hub</span>
+<span class="font-['Inter'] text-[10px] font-medium uppercase tracking-wider mt-1">Flow</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#40485d] w-full py-4 hover:bg-[#192540] hover:text-[#85adff] cursor-pointer transition-all duration-200">
+<span class="material-symbols-outlined">terminal</span>
+<span class="font-['Inter'] text-[10px] font-medium uppercase tracking-wider mt-1">Exec</span>
+</div>
+</div>
+<div class="mt-auto pb-8 flex flex-col items-center gap-4">
+<div class="text-[10px] font-mono text-secondary tracking-tighter text-center">NODE_24<br/>ONLINE</div>
+<button class="bg-primary text-on-primary-container px-2 py-1 text-[10px] font-bold rounded uppercase">Deploy</button>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="ml-20 mt-14 p-8 min-h-screen bg-surface-dim bg-[radial-gradient(#192540_1px,transparent_1px)] [background-size:32px_32px]">
+<!-- Header Section -->
+<div class="max-w-7xl mx-auto mb-8 flex flex-col md:flex-row justify-between items-end gap-6">
+<div class="flex-1">
+<div class="flex items-center gap-2 mb-2">
+<span class="bg-primary-container/20 text-primary-fixed text-[10px] font-mono px-2 py-0.5 rounded border border-primary/20">STAGING_V.04</span>
+<span class="text-on-surface-variant text-xs font-mono uppercase tracking-widest">Pipeline: FlowMap_Alpha_Production</span>
+</div>
+<h1 class="font-headline text-4xl font-bold tracking-tight text-on-surface">Preview &amp; Validation</h1>
+<p class="text-on-surface-variant mt-2 max-w-2xl">Execute deep inspection of transformed data schemas before committing to the production cluster. Review conflicts and generated SQL logic to ensure integrity.</p>
+</div>
+<div class="flex gap-4">
+<button class="px-6 py-3 bg-surface-container-high hover:bg-surface-bright text-on-surface font-medium rounded-md transition-all border border-outline-variant/30 flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">close</span>
+                    Abort
+                </button>
+<button class="px-8 py-3 bg-gradient-to-r from-primary to-primary-container text-on-primary-container font-bold rounded-md hover:opacity-90 transition-all shadow-[0_4px_20px_rgba(133,173,255,0.3)] flex items-center gap-2">
+<span class="material-symbols-outlined">play_arrow</span>
+                    Run ETL Job
+                </button>
+</div>
+</div>
+<!-- Warning Banner -->
+<div class="max-w-7xl mx-auto mb-8 bg-error-container/10 border-l-4 border-error py-4 px-6 flex items-center justify-between rounded-r-lg">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-error" style="font-variation-settings: 'FILL' 1;">warning</span>
+<span class="text-error font-medium">12 rows contain invalid email formats. They will be skipped unless fixed.</span>
+</div>
+<button class="text-error text-xs font-bold uppercase tracking-widest hover:underline">View Errors</button>
+</div>
+<!-- Validation Dashboard -->
+<div class="max-w-7xl mx-auto grid grid-cols-12 gap-6">
+<!-- Tabs Navigation -->
+<div class="col-span-12 flex items-center gap-1 border-b border-outline-variant/20 mb-2">
+<button class="px-6 py-3 text-sm font-semibold border-b-2 border-primary text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-lg">transform</span>
+                    Transformed Data
+                </button>
+<button class="px-6 py-3 text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-lg">code</span>
+                    SQL Preview
+                </button>
+<button class="px-6 py-3 text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-lg">report_problem</span>
+                    Conflicts
+                    <span class="bg-error text-on-error text-[10px] px-1.5 rounded-full font-bold">3</span>
+</button>
+</div>
+<!-- Content Area: Comparison Table -->
+<div class="col-span-12 glass-panel rounded-xl overflow-hidden shadow-2xl border border-outline-variant/10">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant/30">
+<th class="p-4 text-[10px] font-bold uppercase text-on-surface-variant tracking-widest">Status</th>
+<th class="p-4 text-[10px] font-bold uppercase text-on-surface-variant tracking-widest border-r border-outline-variant/10">Source Row (JSON)</th>
+<th class="p-4 text-[10px] font-bold uppercase text-on-surface-variant tracking-widest">Resulting DB Row (PostgreSQL)</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/10">
+<!-- Row 1: Healthy -->
+<tr class="hover:bg-surface-container-high/50 transition-colors group">
+<td class="p-4 align-top w-20">
+<span class="material-symbols-outlined text-secondary text-lg" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</td>
+<td class="p-4 align-top border-r border-outline-variant/10 w-1/2">
+<div class="font-mono text-xs text-on-surface-variant bg-surface-container-lowest/50 p-3 rounded">
+                                        { "id": "USR_992", "full_name": "Alex Rivier", "contact": "alex@kinetic.io" }
+                                    </div>
+</td>
+<td class="p-4 align-top w-1/2">
+<div class="font-mono text-xs text-primary bg-primary/5 p-3 rounded border border-primary/10">
+                                        INSERT INTO users (uuid, name, email) VALUES ('USR_992', 'Alex Rivier', 'alex@kinetic.io');
+                                    </div>
+</td>
+</tr>
+<!-- Row 2: Conflict -->
+<tr class="bg-error-container/5 hover:bg-error-container/10 transition-colors group">
+<td class="p-4 align-top">
+<span class="material-symbols-outlined text-error text-lg" style="font-variation-settings: 'FILL' 1;">error</span>
+</td>
+<td class="p-4 align-top border-r border-outline-variant/10">
+<div class="font-mono text-xs text-on-surface-variant bg-surface-container-lowest/50 p-3 rounded">
+                                        { "id": "USR_993", "full_name": "Sam T.", "contact": "malformed_email" }
+                                    </div>
+</td>
+<td class="p-4 align-top">
+<div class="flex flex-col gap-2">
+<div class="font-mono text-xs text-error-dim bg-error-container/20 p-3 rounded border border-error-dim/20">
+<span class="block opacity-50 italic">-- Logic Error: Regex match failed --</span>
+                                            NULL
+                                        </div>
+<div class="text-[10px] text-error flex items-center gap-1 font-bold">
+<span class="material-symbols-outlined text-xs">info</span>
+                                            FIELD 'email' IS NON-NULLABLE IN TARGET SCHEMA
+                                        </div>
+</div>
+</td>
+</tr>
+<!-- Row 3: Transformed -->
+<tr class="hover:bg-surface-container-high/50 transition-colors group">
+<td class="p-4 align-top">
+<span class="material-symbols-outlined text-tertiary text-lg" style="font-variation-settings: 'FILL' 1;">bolt</span>
+</td>
+<td class="p-4 align-top border-r border-outline-variant/10">
+<div class="font-mono text-xs text-on-surface-variant bg-surface-container-lowest/50 p-3 rounded">
+                                        { "id": "USR_994", "full_name": "jane_doe", "contact": "jane@doe.com" }
+                                    </div>
+</td>
+<td class="p-4 align-top">
+<div class="font-mono text-xs text-primary bg-primary/5 p-3 rounded border border-primary/10">
+<span class="text-tertiary italic">-- applied: capitalize(full_name) --</span><br/>
+                                        INSERT INTO users (uuid, name, email) VALUES ('USR_994', 'Jane Doe', 'jane@doe.com');
+                                    </div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Footer Info -->
+<div class="bg-surface-container-low p-4 border-t border-outline-variant/20 flex justify-between items-center">
+<div class="text-xs text-on-surface-variant font-mono">Showing: 1-10 of 4,208 records</div>
+<div class="flex gap-2">
+<button class="p-1 hover:text-primary transition-colors"><span class="material-symbols-outlined">chevron_left</span></button>
+<button class="p-1 hover:text-primary transition-colors"><span class="material-symbols-outlined">chevron_right</span></button>
+</div>
+</div>
+</div>
+<!-- Contextual Technical Sidebar -->
+<div class="col-span-12 lg:col-span-4 hidden">
+<!-- This could hold SQL Preview in a side-by-side layout if expanded -->
+</div>
+</div>
+<!-- SQL Code Block Floating (Simulation of Tab Switching for Visual Richness) -->
+<div class="max-w-7xl mx-auto mt-12">
+<h3 class="font-headline text-lg font-bold mb-4 flex items-center gap-2">
+<span class="w-1 h-6 bg-primary rounded-full"></span>
+                Generated SQL Payload (Batch 01)
+            </h3>
+<div class="relative group">
+<div class="absolute right-4 top-4 flex gap-2">
+<button class="p-2 bg-surface-container-highest/80 rounded hover:bg-surface-bright text-on-surface-variant transition-all">
+<span class="material-symbols-outlined text-sm">content_copy</span>
+</button>
+<button class="p-2 bg-surface-container-highest/80 rounded hover:bg-surface-bright text-on-surface-variant transition-all">
+<span class="material-symbols-outlined text-sm">fullscreen</span>
+</button>
+</div>
+<pre class="bg-surface-container-lowest font-mono text-sm p-8 rounded-xl border border-outline-variant/10 overflow-x-auto text-secondary-dim leading-relaxed shadow-inner"><span class="text-on-surface-variant">-- KINETIC FLOWMAP AUTO-GENERATED UPSERT</span>
+<span class="text-tertiary">BEGIN;</span>
+
+<span class="text-primary-fixed">INSERT INTO</span> <span class="text-on-surface">production.users</span> (id, external_uuid, display_name, email_address, created_at, status)
+<span class="text-primary-fixed">VALUES</span>
+  (nextval('user_id_seq'), 'USR_992', 'Alex Rivier', 'alex@kinetic.io', NOW(), 'ACTIVE'),
+  (nextval('user_id_seq'), 'USR_994', 'Jane Doe', 'jane@doe.com', NOW(), 'ACTIVE'),
+  (nextval('user_id_seq'), 'USR_995', 'Morgan Lee', 'morgan@data.net', NOW(), 'PENDING'),
+  (nextval('user_id_seq'), 'USR_996', 'Casey Wright', 'casey.w@gmail.com', NOW(), 'ACTIVE'),
+  (nextval('user_id_seq'), 'USR_997', 'Dr. Jordan Smith', 'jsmith@university.edu', NOW(), 'ACTIVE'),
+  (nextval('user_id_seq'), 'USR_998', 'Riley V.', 'rv@startup.co', NOW(), 'ACTIVE')
+<span class="text-primary-fixed">ON CONFLICT</span> (external_uuid) <span class="text-primary-fixed">DO UPDATE SET</span>
+  display_name = EXCLUDED.display_name,
+  email_address = EXCLUDED.email_address,
+  updated_at = NOW();
+
+<span class="text-tertiary">COMMIT;</span></pre>
+</div>
+</div>
+<!-- Metric Cards Grid (Bento Style) -->
+<div class="max-w-7xl mx-auto mt-12 grid grid-cols-1 md:grid-cols-4 gap-6">
+<div class="bg-surface-container p-6 rounded-xl border border-outline-variant/5">
+<div class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">Total Rows</div>
+<div class="text-3xl font-headline font-bold text-on-surface">4,208</div>
+<div class="mt-4 h-1 bg-surface-container-lowest rounded-full overflow-hidden">
+<div class="h-full bg-primary w-full"></div>
+</div>
+</div>
+<div class="bg-surface-container p-6 rounded-xl border border-outline-variant/5">
+<div class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">Success Estimate</div>
+<div class="text-3xl font-headline font-bold text-secondary">99.7%</div>
+<div class="mt-4 h-1 bg-surface-container-lowest rounded-full overflow-hidden">
+<div class="h-full bg-secondary w-[99%]"></div>
+</div>
+</div>
+<div class="bg-surface-container p-6 rounded-xl border border-outline-variant/5">
+<div class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">Schema Mismatches</div>
+<div class="text-3xl font-headline font-bold text-error">12</div>
+<div class="mt-4 h-1 bg-surface-container-lowest rounded-full overflow-hidden">
+<div class="h-full bg-error w-2"></div>
+</div>
+</div>
+<div class="bg-surface-container p-6 rounded-xl border border-outline-variant/5">
+<div class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">Execution Speed</div>
+<div class="text-3xl font-headline font-bold text-tertiary">~4.2s</div>
+<div class="mt-4 h-1 bg-surface-container-lowest rounded-full overflow-hidden">
+<div class="h-full bg-tertiary w-1/2"></div>
+</div>
+</div>
+</div>
+</main>
+<!-- Visual Polish: Connection Lines Simulation (Decorative) -->
+<svg class="fixed inset-0 pointer-events-none w-full h-full opacity-10" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<lineargradient id="grad1" x1="0%" x2="100%" y1="0%" y2="100%">
+<stop offset="0%" style="stop-color:#85adff;stop-opacity:1"></stop>
+<stop offset="100%" style="stop-color:#060e20;stop-opacity:0"></stop>
+</lineargradient>
+</defs>
+<path d="M 0 100 Q 200 150 400 100 T 800 150" fill="transparent" stroke="url(#grad1)" stroke-width="1"></path>
+<path d="M 200 800 Q 500 700 800 900" fill="transparent" stroke="url(#grad1)" stroke-width="1"></path>
+</svg>
+</body></html>

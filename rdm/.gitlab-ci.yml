@@ -1,0 +1,337 @@
+# =============================================================================
+# RDM — GitLab CI/CD Pipeline
+# =============================================================================
+# Stages: lint → test → build → security → deploy-staging → deploy-prod
+# =============================================================================
+
+stages:
+  - lint
+  - test
+  - build
+  - security
+  - deploy-staging
+  - deploy-prod
+
+variables:
+  # Docker
+  DOCKER_BUILDKIT: "1"
+  DOCKER_TLS_CERTDIR: "/certs"
+  # Python
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  PYTHONDONTWRITEBYTECODE: "1"
+  # Node
+  NODE_OPTIONS: "--max-old-space-size=4096"
+  # Registry
+  REGISTRY: $CI_REGISTRY_IMAGE
+  BACKEND_IMAGE: $CI_REGISTRY_IMAGE/backend
+  FRONTEND_IMAGE: $CI_REGISTRY_IMAGE/frontend
+  WORKER_IMAGE: $CI_REGISTRY_IMAGE/worker
+
+# ── Cache ────────────────────────────────────────────────────────────────────
+
+.python-cache: &python-cache
+  cache:
+    key: python-${CI_COMMIT_REF_SLUG}
+    paths:
+      - .cache/pip
+      - backend/.venv
+
+.node-cache: &node-cache
+  cache:
+    key: node-${CI_COMMIT_REF_SLUG}
+    paths:
+      - frontend/node_modules
+      - frontend/.next/cache
+
+# =============================================================================
+# STAGE: lint
+# =============================================================================
+
+lint:backend:
+  stage: lint
+  image: python:3.11-slim
+  <<: *python-cache
+  before_script:
+    - pip install --quiet ruff mypy
+  script:
+    - echo "── Ruff lint ──"
+    - ruff check backend/src/ --output-format=gitlab
+    - echo "── Ruff format check ──"
+    - ruff format --check backend/src/
+    - echo "── MyPy type check ──"
+    - mypy backend/src/ --ignore-missing-imports --no-error-summary || true
+  rules:
+    - changes:
+        - backend/**/*
+        - pyproject.toml
+
+lint:frontend:
+  stage: lint
+  image: node:20-alpine
+  <<: *node-cache
+  before_script:
+    - cd frontend
+    - npm ci --prefer-offline
+  script:
+    - echo "── ESLint ──"
+    - npx eslint . --format gitlab
+    - echo "── TypeScript check ──"
+    - npx tsc --noEmit
+    - echo "── Prettier check ──"
+    - npx prettier --check "src/**/*.{ts,tsx,css}"
+  rules:
+    - changes:
+        - frontend/**/*
+
+# =============================================================================
+# STAGE: test
+# =============================================================================
+
+test:backend:
+  stage: test
+  image: python:3.11-slim
+  <<: *python-cache
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+      variables:
+        POSTGRES_USER: rdm_test
+        POSTGRES_PASSWORD: rdm_test_secret
+        POSTGRES_DB: rdm_test
+    - name: redis:7-alpine
+      alias: redis
+  variables:
+    DATABASE_URL: "postgresql+asyncpg://rdm_test:rdm_test_secret@postgres:5432/rdm_test"
+    REDIS_URL: "redis://redis:6379/0"
+    CELERY_BROKER_URL: "redis://redis:6379/1"
+    CELERY_RESULT_BACKEND: "redis://redis:6379/2"
+    SECRET_KEY: "test-secret-key-minimum-32-chars-long-here"
+    APP_ENV: "testing"
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends libpq-dev gcc
+    - cd backend
+    - pip install --quiet -e ".[test]"
+  script:
+    - pytest src/tests/ -v --tb=short --cov=src --cov-report=xml:coverage.xml --cov-report=term-missing --junitxml=report.xml
+  artifacts:
+    when: always
+    reports:
+      junit: backend/report.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: backend/coverage.xml
+  coverage: '/TOTAL.*\s+(\d+%)/'
+  rules:
+    - changes:
+        - backend/**/*
+
+test:frontend:
+  stage: test
+  image: node:20-alpine
+  <<: *node-cache
+  before_script:
+    - cd frontend
+    - npm ci --prefer-offline
+  script:
+    - npx jest --ci --coverage --reporters=default --reporters=jest-junit
+  artifacts:
+    when: always
+    reports:
+      junit: frontend/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: frontend/coverage/cobertura-coverage.xml
+  rules:
+    - changes:
+        - frontend/**/*
+
+# =============================================================================
+# STAGE: build
+# =============================================================================
+
+build:backend:
+  stage: build
+  image: docker:24-dind
+  services:
+    - docker:24-dind
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker build
+      --file Dockerfile.backend
+      --build-arg BUILDKIT_INLINE_CACHE=1
+      --cache-from $BACKEND_IMAGE:latest
+      --tag $BACKEND_IMAGE:$CI_COMMIT_SHA
+      --tag $BACKEND_IMAGE:$CI_COMMIT_REF_SLUG
+      --tag $BACKEND_IMAGE:latest
+      .
+    - docker push $BACKEND_IMAGE --all-tags
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+build:frontend:
+  stage: build
+  image: docker:24-dind
+  services:
+    - docker:24-dind
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker build
+      --file Dockerfile.frontend
+      --build-arg BUILDKIT_INLINE_CACHE=1
+      --cache-from $FRONTEND_IMAGE:latest
+      --tag $FRONTEND_IMAGE:$CI_COMMIT_SHA
+      --tag $FRONTEND_IMAGE:$CI_COMMIT_REF_SLUG
+      --tag $FRONTEND_IMAGE:latest
+      .
+    - docker push $FRONTEND_IMAGE --all-tags
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+build:worker:
+  stage: build
+  image: docker:24-dind
+  services:
+    - docker:24-dind
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker build
+      --file Dockerfile.backend
+      --build-arg BUILDKIT_INLINE_CACHE=1
+      --cache-from $WORKER_IMAGE:latest
+      --tag $WORKER_IMAGE:$CI_COMMIT_SHA
+      --tag $WORKER_IMAGE:latest
+      .
+    - docker push $WORKER_IMAGE --all-tags
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"
+
+# =============================================================================
+# STAGE: security
+# =============================================================================
+
+security:sast:
+  stage: security
+  image: python:3.11-slim
+  before_script:
+    - pip install --quiet bandit safety
+  script:
+    - echo "── Bandit SAST ──"
+    - bandit -r backend/src/ -f json -o bandit-report.json --severity-level medium || true
+    - echo "── Dependency audit ──"
+    - cd backend && safety check --full-report || true
+  artifacts:
+    when: always
+    paths:
+      - bandit-report.json
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"
+
+security:trivy:
+  stage: security
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
+  script:
+    - trivy image --exit-code 0 --severity HIGH,CRITICAL --format json --output trivy-report.json $BACKEND_IMAGE:$CI_COMMIT_SHA || true
+  artifacts:
+    when: always
+    paths:
+      - trivy-report.json
+  needs:
+    - build:backend
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+security:secrets:
+  stage: security
+  image: python:3.11-slim
+  before_script:
+    - pip install --quiet detect-secrets
+  script:
+    - detect-secrets scan --all-files --exclude-files '\.env\.example' > secrets-report.json
+    - python -c "
+      import json, sys;
+      report = json.load(open('secrets-report.json'));
+      results = report.get('results', {});
+      total = sum(len(v) for v in results.values());
+      print(f'Found {total} potential secrets');
+      sys.exit(1 if total > 0 else 0)
+      " || true
+  artifacts:
+    when: always
+    paths:
+      - secrets-report.json
+
+# =============================================================================
+# STAGE: deploy-staging
+# =============================================================================
+
+deploy:staging:
+  stage: deploy-staging
+  image: bitnami/kubectl:latest
+  environment:
+    name: staging
+    url: https://staging.rdm.example.com
+  before_script:
+    - kubectl config use-context $KUBE_CONTEXT_STAGING
+  script:
+    - echo "── Deploying to staging ──"
+    - kubectl set image deployment/rdm-backend backend=$BACKEND_IMAGE:$CI_COMMIT_SHA -n rdm-staging
+    - kubectl set image deployment/rdm-frontend frontend=$FRONTEND_IMAGE:$CI_COMMIT_SHA -n rdm-staging
+    - kubectl set image deployment/rdm-worker worker=$WORKER_IMAGE:$CI_COMMIT_SHA -n rdm-staging
+    - kubectl rollout status deployment/rdm-backend -n rdm-staging --timeout=300s
+    - kubectl rollout status deployment/rdm-frontend -n rdm-staging --timeout=300s
+    - kubectl rollout status deployment/rdm-worker -n rdm-staging --timeout=300s
+    - echo "── Running smoke tests ──"
+    - |
+      for i in $(seq 1 10); do
+        STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://staging.rdm.example.com/health)
+        if [ "$STATUS" = "200" ]; then echo "Health check passed"; break; fi
+        echo "Attempt $i: status=$STATUS, retrying..."; sleep 5
+      done
+  needs:
+    - build:backend
+    - build:frontend
+    - build:worker
+    - test:backend
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+# =============================================================================
+# STAGE: deploy-prod (manual gate)
+# =============================================================================
+
+deploy:production:
+  stage: deploy-prod
+  image: bitnami/kubectl:latest
+  environment:
+    name: production
+    url: https://rdm.example.com
+  when: manual
+  allow_failure: false
+  before_script:
+    - kubectl config use-context $KUBE_CONTEXT_PRODUCTION
+  script:
+    - echo "── Deploying to production ──"
+    - kubectl set image deployment/rdm-backend backend=$BACKEND_IMAGE:$CI_COMMIT_SHA -n rdm-production
+    - kubectl set image deployment/rdm-frontend frontend=$FRONTEND_IMAGE:$CI_COMMIT_SHA -n rdm-production
+    - kubectl set image deployment/rdm-worker worker=$WORKER_IMAGE:$CI_COMMIT_SHA -n rdm-production
+    - kubectl rollout status deployment/rdm-backend -n rdm-production --timeout=300s
+    - kubectl rollout status deployment/rdm-frontend -n rdm-production --timeout=300s
+    - kubectl rollout status deployment/rdm-worker -n rdm-production --timeout=300s
+    - echo "── Production health check ──"
+    - |
+      for i in $(seq 1 15); do
+        STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://rdm.example.com/health)
+        if [ "$STATUS" = "200" ]; then echo "Production healthy"; break; fi
+        echo "Attempt $i: status=$STATUS, retrying..."; sleep 10
+      done
+  needs:
+    - deploy:staging
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"

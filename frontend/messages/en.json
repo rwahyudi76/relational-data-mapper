@@ -1,0 +1,107 @@
+{
+  "common": {
+    "appName": "RDM",
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "search": "Search",
+    "confirm": "Confirm",
+    "back": "Back",
+    "next": "Next",
+    "close": "Close",
+    "retry": "Try again",
+    "noResults": "No results found",
+    "actions": "Actions"
+  },
+  "auth": {
+    "login": "Sign in",
+    "register": "Sign up",
+    "logout": "Log out",
+    "email": "Email",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "name": "Name",
+    "welcomeBack": "Welcome back",
+    "signInDescription": "Sign in to your RDM account",
+    "createAccount": "Create account",
+    "createAccountDescription": "Get started with RDM",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "forgotPassword": "Forgot password?"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "sources": "Sources",
+    "mappings": "Mappings",
+    "jobs": "Jobs",
+    "settings": "Settings"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "totalSources": "Total Sources",
+    "activeMappings": "Active Mappings",
+    "recentJobs": "Recent Jobs",
+    "jobSuccess": "Success Rate"
+  },
+  "sources": {
+    "title": "Data Sources",
+    "addSource": "Add Source",
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "error": "Error",
+    "testing": "Testing",
+    "testConnection": "Test Connection",
+    "emptyTitle": "No data sources",
+    "emptyDescription": "Connect your first database or data source to get started."
+  },
+  "mappings": {
+    "title": "Mappings",
+    "createMapping": "Create Mapping",
+    "draft": "Draft",
+    "active": "Active",
+    "paused": "Paused",
+    "archived": "Archived",
+    "emptyTitle": "No mappings yet",
+    "emptyDescription": "Create a mapping to define how data flows between sources."
+  },
+  "jobs": {
+    "title": "Jobs",
+    "runJob": "Run Job",
+    "queued": "Queued",
+    "running": "Running",
+    "completed": "Completed",
+    "failed": "Failed",
+    "cancelled": "Cancelled",
+    "emptyTitle": "No jobs",
+    "emptyDescription": "Jobs will appear here when you run a mapping."
+  },
+  "settings": {
+    "title": "Settings",
+    "general": "General",
+    "members": "Members",
+    "apiKeys": "API Keys",
+    "dangerZone": "Danger Zone"
+  },
+  "workspace": {
+    "switchWorkspace": "Switch workspace",
+    "createWorkspace": "Create workspace",
+    "deleteWorkspace": "Delete workspace",
+    "deleteConfirm": "Type the workspace name to confirm deletion. This action cannot be undone."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "clearAll": "Clear all",
+    "empty": "No notifications"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "notFound": "Page not found",
+    "notFoundDescription": "The page you're looking for doesn't exist or has been moved.",
+    "unauthorized": "You don't have permission to access this resource.",
+    "networkError": "Network error. Please check your connection."
+  }
+}

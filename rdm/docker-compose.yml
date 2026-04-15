@@ -1,0 +1,137 @@
+# =============================================================================
+# RDM — Development Docker Compose
+# =============================================================================
+# Usage: docker compose up -d
+# =============================================================================
+
+services:
+  # ── Backend API ──────────────────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: rdm-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://rdm:rdm_secret@postgres:5432/rdm
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    command: >
+      uvicorn src.main:app
+      --host 0.0.0.0
+      --port 8000
+      --reload
+      --log-level info
+    restart: unless-stopped
+    networks:
+      - rdm-network
+
+  # ── PostgreSQL ───────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: rdm-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: rdm
+      POSTGRES_PASSWORD: rdm_secret
+      POSTGRES_DB: rdm
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rdm"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - rdm-network
+
+  # ── Redis ────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: rdm-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - rdm-network
+
+  # ── Celery Worker ────────────────────────────────────────────────────
+  celery-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: rdm-celery-worker
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://rdm:rdm_secret@postgres:5432/rdm
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    command: >
+      celery -A src.tasks.celery_app worker
+      --loglevel=info
+      --concurrency=2
+      --queues=default,migration,validation,notification
+    restart: unless-stopped
+    networks:
+      - rdm-network
+
+  # ── Flower (Celery monitoring) ───────────────────────────────────────
+  flower:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: rdm-flower
+    ports:
+      - "5555:5555"
+    env_file:
+      - .env
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/1
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: >
+      celery -A src.tasks.celery_app flower
+      --port=5555
+      --broker_api=redis://redis:6379/1
+    restart: unless-stopped
+    networks:
+      - rdm-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  rdm-network:
+    driver: bridge

@@ -1,0 +1,78 @@
+# =============================================================================
+# RDM — Kubernetes ConfigMaps and Secrets
+# =============================================================================
+
+# ── Backend ConfigMap (non-sensitive) ────────────────────────────────────────
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rdm-config
+  namespace: rdm
+  labels:
+    app: rdm
+    component: backend
+data:
+  APP_NAME: "rdm"
+  APP_ENV: "production"
+  DEBUG: "false"
+  API_V1_PREFIX: "/api/v1"
+  # Database pool
+  DATABASE_POOL_MIN: "5"
+  DATABASE_POOL_MAX: "20"
+  DATABASE_POOL_OVERFLOW: "10"
+  DATABASE_POOL_RECYCLE: "300"
+  DATABASE_ECHO: "false"
+  # JWT
+  JWT_ALGORITHM: "HS256"
+  JWT_ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+  JWT_REFRESH_TOKEN_EXPIRE_DAYS: "7"
+  # CORS
+  CORS_ORIGINS: "https://rdm.example.com"
+  # Celery
+  CELERY_TASK_TRACK_STARTED: "true"
+  CELERY_TASK_TIME_LIMIT: "3600"
+  CELERY_TASK_SOFT_TIME_LIMIT: "3300"
+  # OpenTelemetry
+  OTEL_SERVICE_NAME: "rdm-backend"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
+  # Logging
+  LOG_LEVEL: "info"
+  LOG_FORMAT: "json"
+
+# ── Frontend ConfigMap ───────────────────────────────────────────────────────
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rdm-frontend-config
+  namespace: rdm
+  labels:
+    app: rdm
+    component: frontend
+data:
+  NEXT_PUBLIC_API_URL: "https://rdm.example.com"
+  NEXT_PUBLIC_WS_URL: "wss://rdm.example.com"
+  NODE_ENV: "production"
+
+# ── Secrets (template — actual values via sealed-secrets or external-secrets) ─
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: rdm-secrets
+  namespace: rdm
+  labels:
+    app: rdm
+type: Opaque
+stringData:
+  # IMPORTANT: Replace with actual values via sealed-secrets or external-secrets-operator.
+  # These are placeholders only — never commit real secrets.
+  SECRET_KEY: "REPLACE_WITH_64_CHAR_SECRET_KEY_NEVER_COMMIT_REAL_SECRETS"
+  DATABASE_URL: "postgresql+asyncpg://rdm:REPLACE@rdm-postgres:5432/rdm"
+  REDIS_URL: "redis://rdm-redis:6379/0"
+  CELERY_BROKER_URL: "redis://rdm-redis:6379/1"
+  CELERY_RESULT_BACKEND: "redis://rdm-redis:6379/2"
+  JWT_SECRET_KEY: "REPLACE_WITH_64_CHAR_JWT_SECRET"
+  GOOGLE_CLIENT_ID: "REPLACE"
+  GOOGLE_CLIENT_SECRET: "REPLACE"

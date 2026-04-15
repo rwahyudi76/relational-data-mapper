@@ -1,0 +1,42 @@
+# =============================================================================
+# RDM — Kubernetes Services
+# =============================================================================
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rdm-backend
+  namespace: rdm
+  labels:
+    app: rdm
+    component: backend
+spec:
+  type: ClusterIP
+  selector:
+    app: rdm
+    component: backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rdm-frontend
+  namespace: rdm
+  labels:
+    app: rdm
+    component: frontend
+spec:
+  type: ClusterIP
+  selector:
+    app: rdm
+    component: frontend
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      protocol: TCP

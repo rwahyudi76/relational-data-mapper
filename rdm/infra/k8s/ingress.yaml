@@ -1,0 +1,87 @@
+# =============================================================================
+# RDM — Kubernetes Ingress (nginx-ingress-controller)
+# =============================================================================
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: rdm-ingress
+  namespace: rdm
+  labels:
+    app: rdm
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "120"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "30"
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+    nginx.ingress.kubernetes.io/rate-limit-window: "1m"
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-origin: "https://rdm.example.com"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+    nginx.ingress.kubernetes.io/cors-allow-headers: "Content-Type, Authorization, X-Request-ID, X-Idempotency-Key"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    # WebSocket support for SSE/WS
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection "upgrade";
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - rdm.example.com
+      secretName: rdm-tls
+  rules:
+    - host: rdm.example.com
+      http:
+        paths:
+          # Backend API
+          - path: /api/
+            pathType: Prefix
+            backend:
+              service:
+                name: rdm-backend
+                port:
+                  number: 8000
+          # Health checks
+          - path: /health
+            pathType: Exact
+            backend:
+              service:
+                name: rdm-backend
+                port:
+                  number: 8000
+          - path: /ready
+            pathType: Exact
+            backend:
+              service:
+                name: rdm-backend
+                port:
+                  number: 8000
+          # Metrics (internal only — restrict via network policy)
+          - path: /metrics
+            pathType: Exact
+            backend:
+              service:
+                name: rdm-backend
+                port:
+                  number: 8000
+          # WebSocket / SSE
+          - path: /ws/
+            pathType: Prefix
+            backend:
+              service:
+                name: rdm-backend
+                port:
+                  number: 8000
+          # Frontend (catch-all)
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: rdm-frontend
+                port:
+                  number: 3000

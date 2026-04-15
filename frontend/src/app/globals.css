@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-rdm-bg-dark text-rdm-text-primary;
+  }
+
+  /* Custom scrollbar for dark theme */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-rdm-bg-dark;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-rdm-bg-light;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-rdm-text-muted/40;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    @apply rounded-xl border border-rdm-bg-light/50 bg-rdm-bg-surface/80 backdrop-blur-sm;
+  }
+}
