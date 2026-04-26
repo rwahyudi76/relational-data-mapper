@@ -11,16 +11,17 @@ Usage:
 from __future__ import annotations
 
 import time
-import uuid
 from dataclasses import dataclass, field
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
-from src.models.mapping import Mapping
-from src.models.transformation import TransformationRule
-from src.services.sql_generator import SQLDialect, SQLPreviewGenerator, StatementType
+from src.services.sql_generator import SQLDialect
+
+if TYPE_CHECKING:
+    from src.models.mapping import Mapping
+    from src.models.transformation import TransformationRule
 
 logger = structlog.get_logger(__name__)
 
@@ -28,7 +29,7 @@ logger = structlog.get_logger(__name__)
 # ── Enums & Data Classes ──────────────────────────────────────────────────
 
 
-class PipelineStep(str, Enum):
+class PipelineStep(StrEnum):
     RAW_INPUT = "raw_input"
     COLUMN_MAPPING = "column_mapping"
     TRANSFORMATION = "transformation"
@@ -37,7 +38,7 @@ class PipelineStep(str, Enum):
     SQL_GENERATION = "sql_generation"
 
 
-class StepStatus(str, Enum):
+class StepStatus(StrEnum):
     SUCCESS = "success"
     WARNING = "warning"
     ERROR = "error"
@@ -396,12 +397,11 @@ class RowDebugger:
                 value is not None
                 and isinstance(value, str)
                 and "max_length" in constraints
-            ):
-                if len(value) > constraints["max_length"]:
-                    issues.append(
-                        f"'{col}': value length {len(value)} exceeds "
-                        f"max {constraints['max_length']}"
-                    )
+            ) and len(value) > constraints["max_length"]:
+                issues.append(
+                    f"'{col}': value length {len(value)} exceeds "
+                    f"max {constraints['max_length']}"
+                )
 
         if issues:
             step.status = StepStatus.ERROR

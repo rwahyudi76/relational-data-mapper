@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import random
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC
 from typing import Any
 
 from faker import Faker
@@ -54,7 +54,7 @@ def make_connection(overrides: dict | None = None) -> dict:
         "username": fake.user_name() if db_type != "sqlite" else None,
         "password": fake.password() if db_type != "sqlite" else None,
         "ssl_enabled": random.choice([True, False]),
-        "created_at": fake.date_time_this_year(tzinfo=timezone.utc).isoformat(),
+        "created_at": fake.date_time_this_year(tzinfo=UTC).isoformat(),
     }
     if overrides:
         data.update(overrides)
@@ -128,7 +128,7 @@ def make_mapping(overrides: dict | None = None) -> dict:
         "columns": [make_column_mapping() for _ in range(random.randint(3, 10))],
         "dedup_strategy": random.choice(["insert_skip", "upsert", None]),
         "batch_size": random.choice([100, 500, 1000]),
-        "created_at": fake.date_time_this_year(tzinfo=timezone.utc).isoformat(),
+        "created_at": fake.date_time_this_year(tzinfo=UTC).isoformat(),
     }
     if overrides:
         data.update(overrides)
@@ -152,7 +152,7 @@ def make_job(overrides: dict | None = None) -> dict:
         "error_count": errors,
         "skip_count": random.randint(0, 10),
         "batch_size": 500,
-        "started_at": fake.date_time_this_year(tzinfo=timezone.utc).isoformat(),
+        "started_at": fake.date_time_this_year(tzinfo=UTC).isoformat(),
         "completed_at": None,
         "duration_seconds": random.uniform(1.0, 300.0),
     }

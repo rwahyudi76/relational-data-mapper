@@ -18,13 +18,13 @@ import structlog
 logger = structlog.get_logger(__name__)
 
 
-class ErrorCategory(str, enum.Enum):
+class ErrorCategory(enum.StrEnum):
     TRANSIENT = "transient"      # Network, timeout, temp unavailability
     PERMANENT = "permanent"      # Schema mismatch, permission denied, data corruption
     USER_ERROR = "user_error"    # Invalid input, bad mapping, auth expired
 
 
-class ErrorAction(str, enum.Enum):
+class ErrorAction(enum.StrEnum):
     RETRY = "retry"
     ALERT = "alert"
     NOTIFY_USER = "notify_user"

@@ -11,19 +11,19 @@ ordering. For production use, this should migrate to PostgreSQL storage.
 
 from __future__ import annotations
 
-import json
 import uuid
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
-from src.cache.redis import get_redis
 from src.cache.strategy import cache_get, cache_key, cache_set
-from src.errors.base import NotFoundError, ValidationError
-from src.models.connection import Connection
+from src.errors.base import NotFoundError
 from src.services.introspector import introspect_schema
 from src.services.schema_watcher import _diff_schemas
+
+if TYPE_CHECKING:
+    from src.models.connection import Connection
 
 logger = structlog.get_logger(__name__)
 
@@ -60,7 +60,7 @@ async def capture_snapshot(
     """
     schema = await introspect_schema(connection, force_refresh=force_refresh)
     snapshot_id = str(uuid.uuid4())
-    captured_at = datetime.now(timezone.utc)
+    captured_at = datetime.now(UTC)
 
     snapshot = {
         "snapshot_id": snapshot_id,

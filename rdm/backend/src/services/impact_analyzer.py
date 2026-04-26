@@ -11,16 +11,18 @@ Usage:
 from __future__ import annotations
 
 import time
-import uuid
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy import func, select, text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, text
 
 from src.models.job import Job, JobStatus
-from src.models.mapping import Mapping
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from src.models.mapping import Mapping
 
 logger = structlog.get_logger(__name__)
 

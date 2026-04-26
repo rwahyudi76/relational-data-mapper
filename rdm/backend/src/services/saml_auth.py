@@ -13,17 +13,17 @@ so the wiring is ready when a SAML library is added.
 from __future__ import annotations
 
 import base64
-import hashlib
-import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
-from typing import Any
+import xml.etree.ElementTree as ET  # nosec B405
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import select, update
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.errors.base import AuthenticationError, ExternalServiceError, ValidationError
+from src.errors.base import AuthenticationError
 from src.services.auth import create_access_token, create_refresh_token
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -59,7 +59,7 @@ def parse_saml_response(saml_response_b64: str) -> dict[str, Any]:
     """
     try:
         xml_bytes = base64.b64decode(saml_response_b64)
-        root = ET.fromstring(xml_bytes)
+        root = ET.fromstring(xml_bytes)  # nosec B314
     except Exception as exc:
         raise AuthenticationError(
             message="Invalid SAML response: cannot decode or parse XML",

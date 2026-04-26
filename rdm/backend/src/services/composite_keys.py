@@ -9,7 +9,7 @@ Error codes: RDM-3180..RDM-3199
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 import structlog

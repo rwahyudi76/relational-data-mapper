@@ -6,8 +6,12 @@ and session management.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
-from httpx import AsyncClient
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
 
 
 class TestRegistration:
@@ -109,7 +113,7 @@ class TestTwoFactorAuth:
     @pytest.mark.asyncio
     async def test_enable_2fa(self, auth_client: AsyncClient):
         """Enable 2FA should return TOTP secret and QR code URL."""
-        response = await auth_client.post("/api/auth/2fa/enable")
+        await auth_client.post("/api/auth/2fa/enable")
         # TODO: Assert response has secret, qr_url, backup_codes
         pass
 

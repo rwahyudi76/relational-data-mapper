@@ -12,12 +12,11 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import delete, func, select, update
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.errors.base import (
     AuthorizationError,
@@ -26,6 +25,9 @@ from src.errors.base import (
     ValidationError,
 )
 from src.models.workspace import Workspace, WorkspaceMember, WorkspaceRole
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -221,7 +223,7 @@ class WorkspaceService:
         await db.execute(
             update(Workspace)
             .where(Workspace.id == workspace_id)
-            .values(is_deleted=True, deleted_at=datetime.now(timezone.utc))
+            .values(is_deleted=True, deleted_at=datetime.now(UTC))
         )
 
         logger.info("workspace_deleted", workspace_id=workspace_id, by=user_id)
@@ -250,11 +252,11 @@ class WorkspaceService:
         # Validate role
         try:
             ws_role = WorkspaceRole(role)
-        except ValueError:
+        except ValueError as err:
             raise ValidationError(
                 message=f"Invalid role: {role}. Must be one of: owner, admin, editor, viewer",
                 code="RDM-5012",
-            )
+            ) from err
 
         # Cannot invite as owner
         if ws_role == WorkspaceRole.OWNER:
@@ -361,11 +363,11 @@ class WorkspaceService:
         """Change a member's role within a workspace."""
         try:
             ws_role = WorkspaceRole(new_role)
-        except ValueError:
+        except ValueError as err:
             raise ValidationError(
                 message=f"Invalid role: {new_role}",
                 code="RDM-5012",
-            )
+            ) from err
 
         result = await db.execute(
             select(WorkspaceMember).where(

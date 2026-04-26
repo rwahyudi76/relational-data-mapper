@@ -18,12 +18,10 @@ Results are cached in Redis with a 5-minute TTL.
 
 from __future__ import annotations
 
-import uuid
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine
 
 from src.cache.strategy import (
     CACHE_TTLS,
@@ -35,6 +33,11 @@ from src.cache.strategy import (
 from src.errors.base import SchemaIntrospectionError
 from src.models.connection import Connection, DatabaseType
 from src.services.db_connector import get_target_engine
+
+if TYPE_CHECKING:
+    import uuid
+
+    from sqlalchemy.ext.asyncio import AsyncEngine
 
 logger = structlog.get_logger(__name__)
 

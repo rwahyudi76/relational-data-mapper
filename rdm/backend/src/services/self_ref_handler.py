@@ -9,15 +9,17 @@ Error codes: RDM-3200..RDM-3219
 
 from __future__ import annotations
 
-from collections import defaultdict, deque
+from collections import defaultdict
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.services.relationship_handler import ForeignKeyRelation
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from src.services.relationship_handler import ForeignKeyRelation
 
 logger = structlog.get_logger(__name__)
 

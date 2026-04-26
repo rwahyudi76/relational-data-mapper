@@ -12,14 +12,16 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.models.mapping import Mapping
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from src.models.mapping import Mapping
 
 logger = structlog.get_logger(__name__)
 
@@ -27,7 +29,7 @@ logger = structlog.get_logger(__name__)
 # ── Enums & Data Classes ──────────────────────────────────────────────────
 
 
-class ConflictType(str, Enum):
+class ConflictType(StrEnum):
     DUPLICATE_KEY = "duplicate_key"
     FK_VIOLATION = "fk_violation"
     TYPE_MISMATCH = "type_mismatch"
@@ -37,7 +39,7 @@ class ConflictType(str, Enum):
     ENUM_MISMATCH = "enum_mismatch"
 
 
-class ConflictSeverity(str, Enum):
+class ConflictSeverity(StrEnum):
     ERROR = "error"  # Will fail on execution
     WARNING = "warning"  # Might cause issues
     INFO = "info"  # Informational only
@@ -536,7 +538,6 @@ class ConflictDetector:
             if isinstance(value, datetime):
                 return True
             try:
-                from datetime import date
 
                 # Try ISO format
                 datetime.fromisoformat(str(value))

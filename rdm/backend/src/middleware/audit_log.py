@@ -6,15 +6,18 @@ entry with user context, IP, and request details.
 
 from __future__ import annotations
 
-import uuid
-from typing import Any
+from typing import TYPE_CHECKING
 
 import structlog
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
-from starlette.requests import Request
-from starlette.responses import Response
 
 from src.db.session import AsyncSessionFactory
+
+if TYPE_CHECKING:
+    import uuid
+
+    from starlette.requests import Request
+    from starlette.responses import Response
 
 logger = structlog.get_logger(__name__)
 
@@ -74,24 +77,23 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
         # Get client IP
         ip_address = _get_client_ip(request)
 
-        async with AsyncSessionFactory() as session:
-            async with session.begin():
-                await create_audit_entry(
-                    session,
-                    user_id=user_id,
-                    action=action,
-                    resource_type=resource_type,
-                    resource_id=resource_id,
-                    ip_address=ip_address,
-                    user_agent=request.headers.get("user-agent"),
-                    workspace_id=workspace_id,
-                    metadata_extra={
-                        "method": request.method,
-                        "path": request.url.path,
-                        "status_code": response.status_code,
-                        "correlation_id": correlation_id,
-                    },
-                )
+        async with AsyncSessionFactory() as session, session.begin():
+            await create_audit_entry(
+                session,
+                user_id=user_id,
+                action=action,
+                resource_type=resource_type,
+                resource_id=resource_id,
+                ip_address=ip_address,
+                user_agent=request.headers.get("user-agent"),
+                workspace_id=workspace_id,
+                metadata_extra={
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status_code": response.status_code,
+                    "correlation_id": correlation_id,
+                },
+            )
 
 
 def _parse_path(method: str, path: str) -> tuple[str, str, str | None]:

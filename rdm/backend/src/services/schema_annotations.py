@@ -13,18 +13,16 @@ with a connection_id + table_name + optional column_name.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from src.cache.strategy import cache_delete, cache_get, cache_key, cache_set
-from src.errors.base import NotFoundError, ValidationError
-from src.models.connection import Connection, DatabaseType
-from src.services.db_connector import get_target_engine
 from src.services.introspector import introspect_schema
+
+if TYPE_CHECKING:
+    from src.models.connection import Connection
 
 logger = structlog.get_logger(__name__)
 
@@ -52,8 +50,8 @@ class Annotation:
         self.description = description
         self.tags = tags or []
         self.metadata = metadata or {}
-        self.created_at = datetime.now(timezone.utc)
-        self.updated_at = datetime.now(timezone.utc)
+        self.created_at = datetime.now(UTC)
+        self.updated_at = datetime.now(UTC)
 
     def to_dict(self) -> dict[str, Any]:
         return {

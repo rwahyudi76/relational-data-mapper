@@ -106,7 +106,7 @@ echo "  Backup: ${RESTORE_KEY}"
 echo "================================================================="
 echo ""
 
-read -p "Type 'yes' to confirm: " CONFIRM
+read -rp "Type 'yes' to confirm: " CONFIRM
 if [ "${CONFIRM}" != "yes" ]; then
     log "Restore cancelled by user"
     exit 0

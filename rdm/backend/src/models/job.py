@@ -3,17 +3,20 @@
 from __future__ import annotations
 
 import enum
-import uuid
-from datetime import datetime
+from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, DateTime, Enum, ForeignKey, Integer, String, Text
+from sqlalchemy import BigInteger, DateTime, Enum, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.db.base import Base, UUIDMixin, TimestampMixin
+from src.db.base import Base, TimestampMixin, UUIDMixin
+
+if TYPE_CHECKING:
+    import uuid
+    from datetime import datetime
 
 
-class JobStatus(str, enum.Enum):
+class JobStatus(enum.StrEnum):
     PENDING = "pending"
     QUEUED = "queued"
     RUNNING = "running"
@@ -23,7 +26,7 @@ class JobStatus(str, enum.Enum):
     CANCELLED = "cancelled"
 
 
-class JobType(str, enum.Enum):
+class JobType(enum.StrEnum):
     FULL_MIGRATION = "full_migration"
     INCREMENTAL = "incremental"
     PREVIEW = "preview"
@@ -65,8 +68,8 @@ class Job(UUIDMixin, TimestampMixin, Base):
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Relationships
-    errors: Mapped[list["JobError"]] = relationship("JobError", back_populates="job", lazy="dynamic")
-    rows: Mapped[list["JobRow"]] = relationship("JobRow", back_populates="job", lazy="dynamic")
+    errors: Mapped[list[JobError]] = relationship("JobError", back_populates="job", lazy="dynamic")
+    rows: Mapped[list[JobRow]] = relationship("JobRow", back_populates="job", lazy="dynamic")
 
     @property
     def progress_percent(self) -> float:
@@ -91,13 +94,13 @@ class JobRow(UUIDMixin, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(50), default="pending", nullable=False)
 
     # Relationships
-    job: Mapped["Job"] = relationship("Job", back_populates="rows")
+    job: Mapped[Job] = relationship("Job", back_populates="rows")
 
     def __repr__(self) -> str:
         return f"<JobRow {self.id} [{self.status}]>"
 
 
-class JobErrorSeverity(str, enum.Enum):
+class JobErrorSeverity(enum.StrEnum):
     WARNING = "warning"
     ERROR = "error"
     CRITICAL = "critical"
@@ -121,7 +124,7 @@ class JobError(UUIDMixin, TimestampMixin, Base):
     context: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     # Relationships
-    job: Mapped["Job"] = relationship("Job", back_populates="errors")
+    job: Mapped[Job] = relationship("Job", back_populates="errors")
 
     def __repr__(self) -> str:
         return f"<JobError {self.error_code}: {self.error_message[:50]}>"

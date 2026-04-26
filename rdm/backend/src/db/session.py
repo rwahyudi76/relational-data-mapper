@@ -6,8 +6,7 @@ Connection pool defaults:
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
-from typing import Any
+from typing import TYPE_CHECKING
 
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
@@ -16,6 +15,9 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from src.config import get_settings
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator
 
 _settings = get_settings()
 
@@ -57,6 +59,5 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
 
 async def get_transactional_session() -> AsyncGenerator[AsyncSession, None]:
     """Yield a session inside an explicit BEGIN block for strict isolation."""
-    async with AsyncSessionFactory() as session:
-        async with session.begin():
-            yield session
+    async with AsyncSessionFactory() as session, session.begin():
+        yield session

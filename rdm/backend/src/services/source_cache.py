@@ -13,7 +13,6 @@ from typing import Any
 import structlog
 
 from src.cache.redis import get_redis
-from src.errors import CachingError
 
 logger = structlog.get_logger(__name__)
 

@@ -12,20 +12,21 @@ Endpoints:
 
 from __future__ import annotations
 
-from typing import Any
-from uuid import UUID
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from src.services.connection_tester import connection_tester
 from src.services.google_auth import (
-    GoogleOAuthService,
     encrypt_token,
     google_oauth_service,
 )
 from src.services.sheets import google_sheets_service
-from src.services.connection_tester import connection_tester
+
+if TYPE_CHECKING:
+    from uuid import UUID
 
 logger = structlog.get_logger(__name__)
 
@@ -117,10 +118,10 @@ async def handle_google_callback(body: GoogleCallbackRequest) -> GoogleCallbackR
     )
 
     # Encrypt tokens for storage
-    encrypted_refresh = (
+    (
         encrypt_token(tokens["refresh_token"]) if tokens.get("refresh_token") else None
     )
-    encrypted_access = encrypt_token(tokens["access_token"])
+    encrypt_token(tokens["access_token"])
 
     user_info = tokens.get("user_info", {})
 
@@ -233,7 +234,7 @@ async def preview_sheet(
     max_rows: int = Query(100, ge=1, le=1000),
 ) -> dict[str, Any]:
     """Fetch preview data from a Google Sheet with column type detection."""
-    from src.services.type_detector import detect_all_columns, column_type_result_to_dict
+    from src.services.type_detector import column_type_result_to_dict, detect_all_columns
 
     preview = await google_sheets_service.fetch_preview(
         access_token=access_token,

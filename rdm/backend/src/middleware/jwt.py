@@ -10,14 +10,16 @@ Responsibilities:
 from __future__ import annotations
 
 import time
-from typing import Any
+from typing import TYPE_CHECKING
 
 import structlog
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
-from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from src.errors.base import AuthenticationError, RateLimitError
+from src.errors.base import AuthenticationError
+
+if TYPE_CHECKING:
+    from starlette.requests import Request
 
 logger = structlog.get_logger(__name__)
 

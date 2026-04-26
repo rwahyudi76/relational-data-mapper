@@ -6,15 +6,16 @@ Provides summary endpoints for billing and reporting dashboards.
 
 from __future__ import annotations
 
-import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy import Float, Integer, String, func, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import func, select
 
 from src.models.job import Job, JobStatus
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -26,7 +27,7 @@ async def get_transfer_summary(
     to_date: datetime | None = None,
 ) -> dict[str, Any]:
     """Aggregated transfer stats for the given period (default: current month)."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if not from_date:
         from_date = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     if not to_date:
@@ -66,7 +67,7 @@ async def get_stats_by_user(
     limit: int = 20,
 ) -> list[dict[str, Any]]:
     """Transfer stats grouped by user (initiated_by)."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if not from_date:
         from_date = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     if not to_date:
@@ -108,7 +109,7 @@ async def get_stats_by_project(
     limit: int = 20,
 ) -> list[dict[str, Any]]:
     """Transfer stats grouped by project."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if not from_date:
         from_date = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     if not to_date:
@@ -148,7 +149,7 @@ async def get_daily_trend(
     days: int = 30,
 ) -> list[dict[str, Any]]:
     """Daily row counts for the last N days."""
-    from_date = datetime.now(timezone.utc) - timedelta(days=days)
+    from_date = datetime.now(UTC) - timedelta(days=days)
     bucket = func.date_trunc("day", Job.created_at).label("day")
 
     query = (

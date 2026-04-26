@@ -10,14 +10,16 @@ Usage:
 
 from __future__ import annotations
 
-import hashlib
 import random
 import time
 from dataclasses import dataclass, field
-from enum import Enum
-from typing import Any, Callable
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 import structlog
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 logger = structlog.get_logger(__name__)
 
@@ -25,7 +27,7 @@ logger = structlog.get_logger(__name__)
 # ── Enums & Data Classes ──────────────────────────────────────────────────
 
 
-class SamplingMode(str, Enum):
+class SamplingMode(StrEnum):
     FIRST_N = "first_n"
     RANDOM = "random"
     STRATIFIED = "stratified"
@@ -138,10 +140,7 @@ class DataSampler:
         self, size: int, seed: int | None = None
     ) -> list[dict[str, Any]]:
         """Return N randomly selected rows."""
-        if seed is not None:
-            rng = random.Random(seed)
-        else:
-            rng = random.Random()
+        rng = random.Random(seed) if seed is not None else random.Random()
 
         indices = list(range(len(self._data)))
         sample_size = min(size, len(indices))
@@ -212,11 +211,8 @@ class DataSampler:
             if len(matched) >= size:
                 break
 
-            if filter_fn and filter_fn(row):
+            if filter_fn and filter_fn(row) or filter_expression and self._evaluate_filter(row, filter_expression):
                 matched.append({**row, "_row_index": idx})
-            elif filter_expression:
-                if self._evaluate_filter(row, filter_expression):
-                    matched.append({**row, "_row_index": idx})
 
         return matched
 

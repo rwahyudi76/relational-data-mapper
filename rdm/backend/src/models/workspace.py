@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import enum
-import uuid
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Enum, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.db.base import Base, UUIDMixin, TimestampMixin, SoftDeleteMixin
+from src.db.base import Base, SoftDeleteMixin, TimestampMixin, UUIDMixin
+
+if TYPE_CHECKING:
+    import uuid
 
 
-class WorkspaceRole(str, enum.Enum):
+class WorkspaceRole(enum.StrEnum):
     OWNER = "owner"
     ADMIN = "admin"
     EDITOR = "editor"
@@ -30,14 +33,14 @@ class Workspace(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
     )
 
     # Relationships
-    owner: Mapped["User"] = relationship("User", foreign_keys=[owner_id], lazy="selectin")  # type: ignore[name-defined]  # noqa: F821
-    members: Mapped[list["WorkspaceMember"]] = relationship(
+    owner: Mapped[User] = relationship("User", foreign_keys=[owner_id], lazy="selectin")  # type: ignore[name-defined]  # noqa: F821
+    members: Mapped[list[WorkspaceMember]] = relationship(
         "WorkspaceMember", back_populates="workspace", lazy="selectin"
     )
-    projects: Mapped[list["Project"]] = relationship(  # type: ignore[name-defined]  # noqa: F821
+    projects: Mapped[list[Project]] = relationship(  # type: ignore[name-defined]  # noqa: F821
         "Project", back_populates="workspace", lazy="selectin"
     )
-    connections: Mapped[list["Connection"]] = relationship(  # type: ignore[name-defined]  # noqa: F821
+    connections: Mapped[list[Connection]] = relationship(  # type: ignore[name-defined]  # noqa: F821
         "Connection", back_populates="workspace", lazy="selectin"
     )
 
@@ -62,8 +65,8 @@ class WorkspaceMember(UUIDMixin, TimestampMixin, Base):
     )
 
     # Relationships
-    workspace: Mapped["Workspace"] = relationship("Workspace", back_populates="members")
-    user: Mapped["User"] = relationship("User", back_populates="workspace_memberships")  # type: ignore[name-defined]  # noqa: F821
+    workspace: Mapped[Workspace] = relationship("Workspace", back_populates="members")
+    user: Mapped[User] = relationship("User", back_populates="workspace_memberships")  # type: ignore[name-defined]  # noqa: F821
 
     def __repr__(self) -> str:
         return f"<WorkspaceMember workspace={self.workspace_id} user={self.user_id}>"

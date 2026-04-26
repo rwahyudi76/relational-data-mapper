@@ -363,7 +363,7 @@ Only include mappings you are confident about (>= 0.3 confidence).
             "lname": ["last_name", "lastname"],
         }
 
-        for key, variants in abbreviations.items():
+        for _key, variants in abbreviations.items():
             if any(v in src_lower for v in variants) and any(
                 v in tgt_lower for v in variants
             ):

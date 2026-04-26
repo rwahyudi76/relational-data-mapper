@@ -15,7 +15,6 @@ from typing import Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine
 
 from src.errors.base import ValidationError
 from src.models.connection import Connection, DatabaseType
@@ -98,7 +97,7 @@ async def explain_query(
             if analyze:
                 plan_output = "\n".join(str(row[0]) for row in rows)
             else:
-                plan_output = [dict(zip(columns, row)) for row in rows]
+                plan_output = [dict(zip(columns, row, strict=False)) for row in rows]
 
         else:
             raise ValidationError(

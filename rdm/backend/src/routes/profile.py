@@ -13,16 +13,18 @@ Endpoints:
 from __future__ import annotations
 
 import secrets
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select, update
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.session import get_session
 from src.errors.base import AuthenticationError, NotFoundError, ValidationError
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -195,8 +197,9 @@ async def change_email(
     # Generate verification token for new email
     token = secrets.token_urlsafe(48)
     try:
-        from src.cache.redis import get_redis
         import json
+
+        from src.cache.redis import get_redis
 
         redis = await get_redis()
         await redis.setex(
@@ -227,6 +230,7 @@ async def update_preferences(
 ) -> dict[str, Any]:
     """Update user preferences (timezone, language, notifications)."""
     import json
+
     from src.cache.redis import get_redis
 
     user_id = _get_user_id(request)
@@ -259,7 +263,7 @@ async def change_password(
 ) -> dict[str, str]:
     """Change password (requires current password)."""
     from src.models.user import User
-    from src.services.auth import verify_password, hash_password
+    from src.services.auth import hash_password, verify_password
     from src.services.password_policy import password_policy_service
 
     user_id = _get_user_id(request)
@@ -352,6 +356,7 @@ async def _get_preferences(user_id: str) -> dict[str, Any]:
     """Load user preferences from Redis."""
     try:
         import json
+
         from src.cache.redis import get_redis
 
         redis = await get_redis()

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -18,7 +18,7 @@ import structlog
 logger = structlog.get_logger(__name__)
 
 
-class JoinType(str, Enum):
+class JoinType(StrEnum):
     """Supported join types."""
 
     INNER = "inner"

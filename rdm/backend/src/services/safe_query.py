@@ -150,10 +150,7 @@ class SafeQueryBuilder:
         """
         table = cls.validate_identifier(table)
 
-        if columns:
-            col_str = ", ".join(cls.validate_identifier(c) for c in columns)
-        else:
-            col_str = "*"
+        col_str = ", ".join(cls.validate_identifier(c) for c in columns) if columns else "*"
 
         query = f"SELECT {col_str} FROM {table}"
         params: dict[str, Any] = {}
@@ -205,9 +202,9 @@ class SafeQueryBuilder:
         Returns (query_string, params_dict).
         """
         table = cls.validate_identifier(table)
-        columns = [cls.validate_identifier(c) for c in data.keys()]
+        columns = [cls.validate_identifier(c) for c in data]
         col_str = ", ".join(columns)
-        param_str = ", ".join(f":{c}" for c in data.keys())
+        param_str = ", ".join(f":{c}" for c in data)
         query = f"INSERT INTO {table} ({col_str}) VALUES ({param_str})"
         return query, dict(data)
 
@@ -226,9 +223,9 @@ class SafeQueryBuilder:
             raise ValidationError("Empty batch", code="RDM-4046")
 
         table = cls.validate_identifier(table)
-        columns = [cls.validate_identifier(c) for c in rows[0].keys()]
+        columns = [cls.validate_identifier(c) for c in rows[0]]
         col_str = ", ".join(columns)
-        param_str = ", ".join(f":{c}" for c in rows[0].keys())
+        param_str = ", ".join(f":{c}" for c in rows[0])
         query = f"INSERT INTO {table} ({col_str}) VALUES ({param_str})"
         return query, rows
 

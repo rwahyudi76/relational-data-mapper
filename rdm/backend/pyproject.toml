@@ -52,7 +52,13 @@ target-version = "py311"
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "TCH"]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "TCH", "T"]
+ignore = ["E501", "A001", "A002", "A004"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/routes/*.py" = ["B008"]
+"tests/*.py" = ["B008"]
+"seeds/*.py" = ["B008", "T201"]
 
 [tool.mypy]
 python_version = "3.11"

@@ -16,23 +16,25 @@ Usage:
 from __future__ import annotations
 
 import time
-import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from enum import Enum
-from typing import Any, Sequence
+from datetime import UTC, datetime
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy import insert, select, text, update
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import text
 
 from src.cache.redis import get_redis
 from src.errors.base import JobExecutionError, ValidationError
-from src.models.job import Job, JobError, JobErrorSeverity, JobRow, JobStatus
-from src.models.mapping import Mapping
-from src.models.transformation import TransformationRule
+from src.models.job import Job, JobError, JobErrorSeverity, JobStatus
 from src.services.db_connector import get_target_engine
 from src.ws.manager import ws_manager
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from src.models.mapping import Mapping
+    from src.models.transformation import TransformationRule
 
 logger = structlog.get_logger(__name__)
 
@@ -40,7 +42,7 @@ logger = structlog.get_logger(__name__)
 # ── Error Types ──────────────────────────────────────────────────────────
 
 
-class ErrorType(str, Enum):
+class ErrorType(StrEnum):
     VALIDATION = "VALIDATION"
     TRANSFORMATION = "TRANSFORMATION"
     FK_NOT_FOUND = "FK_NOT_FOUND"
@@ -161,7 +163,7 @@ class ExecutionEngine:
 
         await self._update_job_status(JobStatus.RUNNING)
         await self._update_job_field("total_rows", self._result.total_rows)
-        await self._update_job_field("started_at", datetime.now(timezone.utc))
+        await self._update_job_field("started_at", datetime.now(UTC))
 
         try:
             batches = self._make_batches(self._source_data, self._config.batch_size)
@@ -455,25 +457,21 @@ class ExecutionEngine:
     @staticmethod
     def _eval_condition(actual: Any, operator: str, expected: Any) -> bool:
         """Evaluate a simple condition."""
-        if operator == "eq":
-            return actual == expected
-        elif operator == "ne":
-            return actual != expected
-        elif operator == "gt":
-            return actual is not None and actual > expected
-        elif operator == "lt":
-            return actual is not None and actual < expected
-        elif operator == "gte":
-            return actual is not None and actual >= expected
-        elif operator == "lte":
-            return actual is not None and actual <= expected
-        elif operator == "in":
-            return actual in (expected or [])
-        elif operator == "is_null":
-            return actual is None
-        elif operator == "is_not_null":
-            return actual is not None
-        return False
+        evaluators: dict[str, Any] = {
+            "eq": lambda a, e: a == e,
+            "ne": lambda a, e: a != e,
+            "gt": lambda a, e: a is not None and a > e,
+            "lt": lambda a, e: a is not None and a < e,
+            "gte": lambda a, e: a is not None and a >= e,
+            "lte": lambda a, e: a is not None and a <= e,
+            "in": lambda a, e: a in (e or []),
+            "is_null": lambda a, _e: a is None,
+            "is_not_null": lambda a, _e: a is not None,
+        }
+        evaluator = evaluators.get(operator)
+        if evaluator is None:
+            return False
+        return evaluator(actual, expected)
 
     @staticmethod
     def _eval_expression(expr: str, row: dict[str, Any]) -> Any:
@@ -603,7 +601,7 @@ class ExecutionEngine:
     async def _finalize_job(self, status: JobStatus) -> None:
         """Set final job state and result summary."""
         self._job.status = status
-        self._job.completed_at = datetime.now(timezone.utc)
+        self._job.completed_at = datetime.now(UTC)
         self._job.processed_rows = self._result.processed_rows
         self._job.failed_rows = self._result.failed_rows
         self._job.result_summary = self._result.to_dict()
@@ -629,7 +627,7 @@ class ExecutionEngine:
                 "batch_idx": batch_idx,
                 "processed_rows": self._result.processed_rows,
                 "failed_rows": len(self._errors),
-                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             }
             import json
             await redis.set(

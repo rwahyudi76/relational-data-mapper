@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import structlog
-from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import ORJSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.errors.base import RDMError
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI, Request
 
 logger = structlog.get_logger(__name__)
 

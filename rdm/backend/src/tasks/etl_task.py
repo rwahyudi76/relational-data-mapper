@@ -15,12 +15,12 @@ Usage:
 from __future__ import annotations
 
 import asyncio
-import json
+import contextlib
 import uuid
+from datetime import UTC
 from typing import Any
 
 import structlog
-from celery import states
 from celery.exceptions import SoftTimeLimitExceeded
 
 from src.tasks.base import RDMTask
@@ -49,16 +49,15 @@ def _run_async(coro: Any) -> Any:
 
 async def _execute_job(job_id: str, config_overrides: dict[str, Any] | None = None) -> dict[str, Any]:
     """Async implementation of the ETL job execution."""
+    from sqlalchemy import select
+
     from src.cache.redis import get_redis
     from src.db.session import AsyncSessionFactory
     from src.models.job import Job, JobStatus
     from src.models.mapping import Mapping
     from src.models.transformation import TransformationRule
-    from src.services.db_connector import get_connection, get_target_engine
+    from src.services.db_connector import get_target_engine
     from src.services.execution_engine import ExecutionConfig, ExecutionEngine
-
-    from sqlalchemy import select
-    from sqlalchemy.orm import selectinload
 
     async with AsyncSessionFactory() as session:
         # Load job with relationships
@@ -136,7 +135,7 @@ async def _execute_job(job_id: str, config_overrides: dict[str, Any] | None = No
                         text(f"SELECT * FROM {mapping.source_table}")
                     )
                     columns = list(rows.keys())
-                    source_data = [dict(zip(columns, r)) for r in rows.fetchall()]
+                    source_data = [dict(zip(columns, r, strict=False)) for r in rows.fetchall()]
 
         # Update job status to QUEUED -> RUNNING
         job.status = JobStatus.QUEUED
@@ -178,10 +177,8 @@ async def _execute_job(job_id: str, config_overrides: dict[str, Any] | None = No
             exec_result = await engine.execute()
         finally:
             monitor_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await monitor_task
-            except asyncio.CancelledError:
-                pass
 
         await session.commit()
         return exec_result.to_dict()
@@ -243,9 +240,10 @@ def run_etl_job(
 
 async def _update_celery_task_id(job_id: str, task_id: str) -> None:
     """Store the Celery task ID on the Job record."""
+    from sqlalchemy import select
+
     from src.db.session import AsyncSessionFactory
     from src.models.job import Job
-    from sqlalchemy import select
 
     async with AsyncSessionFactory() as session:
         result = await session.execute(
@@ -259,10 +257,12 @@ async def _update_celery_task_id(job_id: str, task_id: str) -> None:
 
 async def _mark_job_failed(job_id: str, error_msg: str) -> None:
     """Mark a job as failed with an error message."""
+    from datetime import datetime
+
+    from sqlalchemy import select
+
     from src.db.session import AsyncSessionFactory
     from src.models.job import Job, JobStatus
-    from sqlalchemy import select
-    from datetime import datetime, timezone
 
     async with AsyncSessionFactory() as session:
         result = await session.execute(
@@ -272,7 +272,7 @@ async def _mark_job_failed(job_id: str, error_msg: str) -> None:
         if job:
             job.status = JobStatus.FAILED
             job.error_message = error_msg[:2000]
-            job.completed_at = datetime.now(timezone.utc)
+            job.completed_at = datetime.now(UTC)
             await session.commit()
 
 

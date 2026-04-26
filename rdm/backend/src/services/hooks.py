@@ -15,35 +15,37 @@ Usage:
 
 from __future__ import annotations
 
+import contextlib
 import time
-import uuid
 from dataclasses import dataclass
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.errors.base import JobExecutionError
 from src.services.db_connector import get_target_engine
 
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
 logger = structlog.get_logger(__name__)
 
 
-class HookType(str, Enum):
+class HookType(StrEnum):
     SQL = "sql"
     WEBHOOK = "webhook"
     VALIDATION = "validation"
     NOTIFICATION = "notification"
 
 
-class HookPhase(str, Enum):
+class HookPhase(StrEnum):
     PRE = "pre"
     POST = "post"
 
 
-class OnFailure(str, Enum):
+class OnFailure(StrEnum):
     ABORT = "abort"
     CONTINUE = "continue"
 
@@ -267,7 +269,6 @@ class HookManager:
         self, hook: HookConfig, context: dict[str, Any]
     ) -> str:
         """Call an external webhook URL."""
-        import asyncio
 
         url = hook.config.get("url", "")
         method = hook.config.get("method", "POST").upper()
@@ -297,8 +298,8 @@ class HookManager:
                 resp.raise_for_status()
                 return f"Webhook {method} {url}: {resp.status_code}"
 
-        except ImportError:
-            raise RuntimeError("httpx is required for webhook hooks")
+        except ImportError as err:
+            raise RuntimeError("httpx is required for webhook hooks") from err
 
     async def _run_validation_hook(
         self, hook: HookConfig, context: dict[str, Any]
@@ -341,10 +342,8 @@ class HookManager:
         message = hook.config.get("message", "Job hook notification")
 
         # Template the message with context
-        try:
+        with contextlib.suppress(KeyError, IndexError):
             message = message.format(**context)
-        except (KeyError, IndexError):
-            pass
 
         if channel == "log":
             logger.info(

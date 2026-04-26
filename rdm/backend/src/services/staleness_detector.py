@@ -8,15 +8,13 @@ Detects whether cached source data is stale by comparing:
 
 from __future__ import annotations
 
-import hashlib
-import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 import structlog
 
-from src.services.source_cache import source_cache, compute_content_hash
+from src.services.source_cache import compute_content_hash, source_cache
 
 logger = structlog.get_logger(__name__)
 
@@ -44,7 +42,7 @@ class StalenessResult:
         self.cached_etag = cached_etag
         self.current_etag = current_etag
         self.last_modified = last_modified
-        self.checked_at = checked_at or datetime.now(timezone.utc)
+        self.checked_at = checked_at or datetime.now(UTC)
 
     def to_dict(self) -> dict[str, Any]:
         return {

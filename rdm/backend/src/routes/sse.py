@@ -18,9 +18,8 @@ from __future__ import annotations
 
 import asyncio
 import json
-import uuid
-from datetime import datetime, timezone
-from typing import Any, AsyncGenerator
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from fastapi import APIRouter, Request
@@ -29,6 +28,10 @@ from sqlalchemy import select
 
 from src.db.session import AsyncSessionFactory
 from src.models.job import Job, JobStatus
+
+if TYPE_CHECKING:
+    import uuid
+    from collections.abc import AsyncGenerator
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/sse", tags=["sse"])
@@ -86,7 +89,7 @@ async def _job_event_generator(
                     "failed_rows": job.failed_rows,
                     "skipped_rows": job.skipped_rows,
                     "progress_percent": progress,
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "timestamp": datetime.now(UTC).isoformat(),
                 }
 
                 if status in terminal_states:

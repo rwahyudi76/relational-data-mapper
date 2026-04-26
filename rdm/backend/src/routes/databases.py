@@ -10,13 +10,11 @@ Endpoints:
 
 from __future__ import annotations
 
-import uuid
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.session import get_session
 from src.models.connection import ConnectionRole, DatabaseType
@@ -27,6 +25,11 @@ from src.services.db_connector import (
     list_connections,
     test_connection,
 )
+
+if TYPE_CHECKING:
+    import uuid
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/databases", tags=["databases"])
 logger = structlog.get_logger(__name__)

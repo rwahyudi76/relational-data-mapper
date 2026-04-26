@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import uuid
 from contextvars import ContextVar
+from typing import TYPE_CHECKING
 
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
-from starlette.requests import Request
-from starlette.responses import Response
+
+if TYPE_CHECKING:
+    from starlette.requests import Request
+    from starlette.responses import Response
 
 # Context var accessible from anywhere in the async call chain
 correlation_id_ctx: ContextVar[str] = ContextVar("correlation_id", default="")

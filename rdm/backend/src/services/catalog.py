@@ -18,8 +18,8 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -27,7 +27,7 @@ import structlog
 logger = structlog.get_logger(__name__)
 
 
-class CatalogEntryType(str, Enum):
+class CatalogEntryType(StrEnum):
     TABLE = "table"
     VIEW = "view"
     COLUMN = "column"
@@ -75,7 +75,7 @@ class CatalogEntry:
     is_foreign_key: bool = False
     fk_references: str | None = None  # "schema.table.column"
     last_refreshed: datetime | None = None
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
 class CatalogService:

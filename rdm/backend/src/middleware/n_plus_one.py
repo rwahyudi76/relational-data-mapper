@@ -6,19 +6,21 @@ If the count exceeds a threshold, logs a warning.
 
 from __future__ import annotations
 
-import threading
 from contextvars import ContextVar
+from typing import TYPE_CHECKING
 
 import structlog
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
-from starlette.requests import Request
-from starlette.responses import Response
+
+if TYPE_CHECKING:
+    from starlette.requests import Request
+    from starlette.responses import Response
 
 logger = structlog.get_logger(__name__)
 
 # Per-request query counter
 _query_count: ContextVar[int] = ContextVar("query_count", default=0)
-_query_log: ContextVar[list[str]] = ContextVar("query_log", default=[])
+_query_log: ContextVar[list[str]] = ContextVar("query_log")
 
 # Thresholds
 WARN_THRESHOLD = 10

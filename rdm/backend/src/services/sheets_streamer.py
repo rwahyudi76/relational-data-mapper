@@ -8,14 +8,17 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, AsyncGenerator
-from uuid import UUID, uuid4
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
+from uuid import uuid4
 
 import structlog
 
 from src.services.google_rate_limiter import google_rate_limiter
 from src.services.sheets import google_sheets_service
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator
 
 logger = structlog.get_logger(__name__)
 
@@ -32,7 +35,7 @@ class StreamProgress:
     fetched_rows: int = 0
     total_batches: int = 0
     completed_batches: int = 0
-    started_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     status: str = "pending"  # pending, streaming, completed, failed, cancelled
     error: str | None = None
 
@@ -44,7 +47,7 @@ class StreamProgress:
 
     @property
     def elapsed_seconds(self) -> float:
-        return (datetime.now(timezone.utc) - self.started_at).total_seconds()
+        return (datetime.now(UTC) - self.started_at).total_seconds()
 
     def to_dict(self) -> dict[str, Any]:
         return {

@@ -1,0 +1,7 @@
+skips:
+  - B101  # assert_used — standard in tests
+  - B105  # hardcoded_password_string — false positives on URLs and Redis key names
+  - B106  # hardcoded_password_funcarg — seed data uses placeholder hashes
+  - B110  # try_except_pass — legitimate silent catch patterns
+  - B311  # pseudo-random — used for non-security purposes (sampling, jitter)
+  - B608  # hardcoded_sql_expressions — SQL generation is the core feature of RDM

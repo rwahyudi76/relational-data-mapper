@@ -6,18 +6,19 @@ Each function is registered via a decorator and discoverable at runtime.
 
 from __future__ import annotations
 
-import hashlib
 import math
 import re
 import unicodedata
-from datetime import datetime, timedelta, timezone
-from decimal import Decimal, InvalidOperation
-from enum import Enum
-from typing import Any, Callable
+from datetime import UTC, datetime, timedelta
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
 from src.errors import TransformationError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 logger = structlog.get_logger(__name__)
 
@@ -26,7 +27,7 @@ logger = structlog.get_logger(__name__)
 # Registry
 # ---------------------------------------------------------------------------
 
-class FunctionCategory(str, Enum):
+class FunctionCategory(StrEnum):
     STRING = "string"
     NUMBER = "number"
     DATE = "date"
@@ -346,12 +347,12 @@ def _diff_days(value: Any, *, other: str, **_: Any) -> int:
 def _to_epoch(value: Any, **_: Any) -> float:
     dt = _parse_date(value)
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     return dt.timestamp()
 
 
 def _from_epoch(value: Any, **_: Any) -> datetime:
-    return datetime.fromtimestamp(float(value), tz=timezone.utc)
+    return datetime.fromtimestamp(float(value), tz=UTC)
 
 
 # ---------------------------------------------------------------------------
@@ -423,101 +424,101 @@ def _is_null(value: Any, **_: Any) -> bool:
 def _register_all(r: FunctionRegistry) -> None:
     """Register every built-in function."""
 
-    S = FunctionCategory.STRING
-    N = FunctionCategory.NUMBER
-    D = FunctionCategory.DATE
-    T = FunctionCategory.TYPE
-    NL = FunctionCategory.NULL
+    s = FunctionCategory.STRING
+    n = FunctionCategory.NUMBER
+    d = FunctionCategory.DATE
+    t = FunctionCategory.TYPE
+    nl = FunctionCategory.NULL
 
     # -- String --
-    _reg(r, "upper", S, ["string"], "string", "Convert to uppercase",
+    _reg(r, "upper", s, ["string"], "string", "Convert to uppercase",
          [{"input": "hello", "output": "HELLO"}], _upper)
-    _reg(r, "lower", S, ["string"], "string", "Convert to lowercase",
+    _reg(r, "lower", s, ["string"], "string", "Convert to lowercase",
          [{"input": "HELLO", "output": "hello"}], _lower)
-    _reg(r, "trim", S, ["string"], "string", "Remove leading and trailing whitespace",
+    _reg(r, "trim", s, ["string"], "string", "Remove leading and trailing whitespace",
          [{"input": "  hello  ", "output": "hello"}], _trim)
-    _reg(r, "ltrim", S, ["string"], "string", "Remove leading whitespace",
+    _reg(r, "ltrim", s, ["string"], "string", "Remove leading whitespace",
          [{"input": "  hello", "output": "hello"}], _ltrim)
-    _reg(r, "rtrim", S, ["string"], "string", "Remove trailing whitespace",
+    _reg(r, "rtrim", s, ["string"], "string", "Remove trailing whitespace",
          [{"input": "hello  ", "output": "hello"}], _rtrim)
-    _reg(r, "pad", S, ["string"], "string",
+    _reg(r, "pad", s, ["string"], "string",
          "Pad string to width with fill character (side: left|right|center)",
          [{"input": "42", "kwargs": {"width": 5, "fill_char": "0", "side": "left"}, "output": "00042"}], _pad)
-    _reg(r, "substring", S, ["string"], "string", "Extract substring by start position and length",
+    _reg(r, "substring", s, ["string"], "string", "Extract substring by start position and length",
          [{"input": "hello world", "kwargs": {"start": 0, "length": 5}, "output": "hello"}], _substring)
-    _reg(r, "replace", S, ["string"], "string", "Replace occurrences of a substring",
+    _reg(r, "replace", s, ["string"], "string", "Replace occurrences of a substring",
          [{"input": "foo-bar", "kwargs": {"old": "-", "new": "_"}, "output": "foo_bar"}], _replace)
-    _reg(r, "regex_extract", S, ["string"], "string", "Extract first regex match",
+    _reg(r, "regex_extract", s, ["string"], "string", "Extract first regex match",
          [{"input": "order-123", "kwargs": {"pattern": r"\d+"}, "output": "123"}], _regex_extract)
-    _reg(r, "concat", S, ["string"], "string", "Concatenate value with additional parts",
+    _reg(r, "concat", s, ["string"], "string", "Concatenate value with additional parts",
          [{"input": "hello", "kwargs": {"parts": [" ", "world"], "separator": ""}, "output": "hello world"}], _concat)
-    _reg(r, "split", S, ["string"], "list|string", "Split string by separator, optionally return index",
+    _reg(r, "split", s, ["string"], "list|string", "Split string by separator, optionally return index",
          [{"input": "a,b,c", "kwargs": {"separator": ","}, "output": ["a", "b", "c"]}], _split)
-    _reg(r, "slugify", S, ["string"], "string", "Convert to URL-friendly slug",
+    _reg(r, "slugify", s, ["string"], "string", "Convert to URL-friendly slug",
          [{"input": "Hello World!", "output": "hello-world"}], _slugify)
-    _reg(r, "title_case", S, ["string"], "string", "Convert to Title Case",
+    _reg(r, "title_case", s, ["string"], "string", "Convert to Title Case",
          [{"input": "hello world", "output": "Hello World"}], _title_case)
 
     # -- Number --
-    _reg(r, "round", N, ["number"], "number", "Round to specified decimal places",
+    _reg(r, "round", n, ["number"], "number", "Round to specified decimal places",
          [{"input": 3.14159, "kwargs": {"decimals": 2}, "output": 3.14}], _round_num)
-    _reg(r, "floor", N, ["number"], "integer", "Round down to nearest integer",
+    _reg(r, "floor", n, ["number"], "integer", "Round down to nearest integer",
          [{"input": 3.7, "output": 3}], _floor)
-    _reg(r, "ceil", N, ["number"], "integer", "Round up to nearest integer",
+    _reg(r, "ceil", n, ["number"], "integer", "Round up to nearest integer",
          [{"input": 3.2, "output": 4}], _ceil)
-    _reg(r, "parse_int", N, ["string", "number"], "integer", "Parse value to integer",
+    _reg(r, "parse_int", n, ["string", "number"], "integer", "Parse value to integer",
          [{"input": "42", "output": 42}], _parse_int)
-    _reg(r, "parse_float", N, ["string", "number"], "float", "Parse value to float",
+    _reg(r, "parse_float", n, ["string", "number"], "float", "Parse value to float",
          [{"input": "3.14", "output": 3.14}], _parse_float)
-    _reg(r, "abs", N, ["number"], "number", "Absolute value",
+    _reg(r, "abs", n, ["number"], "number", "Absolute value",
          [{"input": -5, "output": 5.0}], _abs_num)
-    _reg(r, "clamp", N, ["number"], "number", "Clamp value between min and max",
+    _reg(r, "clamp", n, ["number"], "number", "Clamp value between min and max",
          [{"input": 15, "kwargs": {"min_val": 0, "max_val": 10}, "output": 10.0}], _clamp)
-    _reg(r, "format_number", N, ["number"], "string", "Format number with separators",
+    _reg(r, "format_number", n, ["number"], "string", "Format number with separators",
          [{"input": 1234567.89, "kwargs": {"decimals": 2}, "output": "1,234,567.89"}], _format_number)
 
     # -- Date --
-    _reg(r, "parse_date", D, ["string", "datetime"], "datetime", "Parse string to datetime (auto-detect format)",
+    _reg(r, "parse_date", d, ["string", "datetime"], "datetime", "Parse string to datetime (auto-detect format)",
          [{"input": "2024-01-15", "output": "2024-01-15T00:00:00"}], _parse_date)
-    _reg(r, "format_date", D, ["datetime", "string"], "string", "Format datetime to string",
+    _reg(r, "format_date", d, ["datetime", "string"], "string", "Format datetime to string",
          [{"input": "2024-01-15", "kwargs": {"format": "%B %d, %Y"}, "output": "January 15, 2024"}], _format_date)
-    _reg(r, "extract_year", D, ["datetime", "string"], "integer", "Extract year from date",
+    _reg(r, "extract_year", d, ["datetime", "string"], "integer", "Extract year from date",
          [{"input": "2024-01-15", "output": 2024}], _extract_year)
-    _reg(r, "extract_month", D, ["datetime", "string"], "integer", "Extract month from date",
+    _reg(r, "extract_month", d, ["datetime", "string"], "integer", "Extract month from date",
          [{"input": "2024-01-15", "output": 1}], _extract_month)
-    _reg(r, "extract_day", D, ["datetime", "string"], "integer", "Extract day from date",
+    _reg(r, "extract_day", d, ["datetime", "string"], "integer", "Extract day from date",
          [{"input": "2024-01-15", "output": 15}], _extract_day)
-    _reg(r, "extract_hour", D, ["datetime", "string"], "integer", "Extract hour from datetime",
+    _reg(r, "extract_hour", d, ["datetime", "string"], "integer", "Extract hour from datetime",
          [{"input": "2024-01-15 14:30:00", "output": 14}], _extract_hour)
-    _reg(r, "add_days", D, ["datetime", "string"], "datetime", "Add days to a date",
+    _reg(r, "add_days", d, ["datetime", "string"], "datetime", "Add days to a date",
          [{"input": "2024-01-15", "kwargs": {"days": 10}, "output": "2024-01-25T00:00:00"}], _add_days)
-    _reg(r, "diff_days", D, ["datetime", "string"], "integer", "Calculate day difference between two dates",
+    _reg(r, "diff_days", d, ["datetime", "string"], "integer", "Calculate day difference between two dates",
          [{"input": "2024-01-15", "kwargs": {"other": "2024-01-10"}, "output": 5}], _diff_days)
-    _reg(r, "to_epoch", D, ["datetime", "string"], "float", "Convert datetime to Unix epoch seconds",
+    _reg(r, "to_epoch", d, ["datetime", "string"], "float", "Convert datetime to Unix epoch seconds",
          [{"input": "2024-01-01T00:00:00", "output": 1704067200.0}], _to_epoch)
-    _reg(r, "from_epoch", D, ["number"], "datetime", "Convert Unix epoch to datetime (UTC)",
+    _reg(r, "from_epoch", d, ["number"], "datetime", "Convert Unix epoch to datetime (UTC)",
          [{"input": 1704067200, "output": "2024-01-01T00:00:00+00:00"}], _from_epoch)
 
     # -- Type Conversion --
-    _reg(r, "to_string", T, ["any"], "string", "Convert value to string",
+    _reg(r, "to_string", t, ["any"], "string", "Convert value to string",
          [{"input": 42, "output": "42"}], _to_string)
-    _reg(r, "to_int", T, ["string", "number", "bool"], "integer", "Convert value to integer",
+    _reg(r, "to_int", t, ["string", "number", "bool"], "integer", "Convert value to integer",
          [{"input": "42", "output": 42}], _to_int)
-    _reg(r, "to_float", T, ["string", "number"], "float", "Convert value to float",
+    _reg(r, "to_float", t, ["string", "number"], "float", "Convert value to float",
          [{"input": "3.14", "output": 3.14}], _to_float)
-    _reg(r, "to_bool", T, ["string", "number", "bool"], "boolean", "Convert value to boolean",
+    _reg(r, "to_bool", t, ["string", "number", "bool"], "boolean", "Convert value to boolean",
          [{"input": "yes", "output": True}], _to_bool)
-    _reg(r, "to_date", T, ["string"], "datetime", "Convert string to datetime",
+    _reg(r, "to_date", t, ["string"], "datetime", "Convert string to datetime",
          [{"input": "2024-01-15", "output": "2024-01-15T00:00:00"}], _to_date)
-    _reg(r, "to_json", T, ["string"], "any", "Parse JSON string to object",
+    _reg(r, "to_json", t, ["string"], "any", "Parse JSON string to object",
          [{"input": '{"a":1}', "output": {"a": 1}}], _to_json)
 
     # -- Null Handling --
-    _reg(r, "coalesce", NL, ["any"], "any", "Return value if not None, else default",
+    _reg(r, "coalesce", nl, ["any"], "any", "Return value if not None, else default",
          [{"input": None, "kwargs": {"default": "N/A"}, "output": "N/A"}], _coalesce)
-    _reg(r, "if_null", NL, ["any"], "any", "Replace None with specified replacement",
+    _reg(r, "if_null", nl, ["any"], "any", "Replace None with specified replacement",
          [{"input": None, "kwargs": {"replacement": 0}, "output": 0}], _if_null)
-    _reg(r, "null_if", NL, ["any"], "any", "Return None if value equals condition_value",
+    _reg(r, "null_if", nl, ["any"], "any", "Return None if value equals condition_value",
          [{"input": "", "kwargs": {"condition_value": ""}, "output": None}], _null_if)
-    _reg(r, "is_null", NL, ["any"], "boolean", "Check if value is None",
+    _reg(r, "is_null", nl, ["any"], "boolean", "Check if value is None",
          [{"input": None, "output": True}], _is_null)

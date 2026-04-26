@@ -12,15 +12,17 @@ from __future__ import annotations
 import json
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.errors.base import ConflictError, NotFoundError, ValidationError
 from src.models.workspace import WorkspaceMember, WorkspaceRole
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -57,11 +59,11 @@ class InviteService:
         # Validate role
         try:
             ws_role = WorkspaceRole(role)
-        except ValueError:
+        except ValueError as err:
             raise ValidationError(
                 message=f"Invalid role: {role}",
                 code="RDM-5040",
-            )
+            ) from err
 
         if ws_role == WorkspaceRole.OWNER:
             raise ValidationError(
@@ -100,8 +102,8 @@ class InviteService:
             "email": email,
             "role": role,
             "invited_by": invited_by,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-            "expires_at": (datetime.now(timezone.utc) + timedelta(hours=expires_hours)).isoformat(),
+            "created_at": datetime.now(UTC).isoformat(),
+            "expires_at": (datetime.now(UTC) + timedelta(hours=expires_hours)).isoformat(),
             "status": "pending",
         }
 

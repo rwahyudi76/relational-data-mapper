@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 import tracemalloc
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import structlog
@@ -98,7 +98,7 @@ def take_snapshot(
     Works whether or not tracemalloc is running — falls back to
     resource.getrusage for RSS if tracemalloc is off.
     """
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     pid = os.getpid()
 
     # RSS from OS

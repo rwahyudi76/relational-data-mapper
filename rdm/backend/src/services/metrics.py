@@ -7,19 +7,21 @@ for read_time, transform_time, db_write_time.
 from __future__ import annotations
 
 import time
-import uuid
 from collections import defaultdict
-from contextlib import asynccontextmanager
-from datetime import datetime, timezone
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, func, select
+from sqlalchemy import Float, ForeignKey, Integer, func, select
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.db.base import Base, UUIDMixin, TimestampMixin
+from src.db.base import Base, TimestampMixin, UUIDMixin
+
+if TYPE_CHECKING:
+    import uuid
+    from datetime import datetime
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 

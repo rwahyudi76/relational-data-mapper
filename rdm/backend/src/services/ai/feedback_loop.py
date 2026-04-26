@@ -11,11 +11,10 @@ Usage:
 
 from __future__ import annotations
 
-import time
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import structlog
@@ -121,7 +120,7 @@ class FeedbackLoop:
             suggestion_id=suggestion_id,
             accepted=accepted,
             user_correction=user_correction,
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=datetime.now(UTC).isoformat(),
         )
 
         self._store[workspace_id].append(entry)

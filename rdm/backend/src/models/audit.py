@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-import uuid
+from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.db.base import Base, UUIDMixin, TimestampMixin
+from src.db.base import Base, TimestampMixin, UUIDMixin
+
+if TYPE_CHECKING:
+    import uuid
 
 
 class AuditLog(UUIDMixin, TimestampMixin, Base):

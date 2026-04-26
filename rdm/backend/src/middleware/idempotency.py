@@ -7,15 +7,17 @@ with the same key return the cached response without re-executing.
 
 from __future__ import annotations
 
-import hashlib
 import json
+from typing import TYPE_CHECKING
 
 import structlog
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
-from starlette.requests import Request
 from starlette.responses import Response
 
 from src.errors.base import IdempotencyConflictError
+
+if TYPE_CHECKING:
+    from starlette.requests import Request
 
 logger = structlog.get_logger(__name__)
 

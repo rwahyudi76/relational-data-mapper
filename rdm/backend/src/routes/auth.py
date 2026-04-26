@@ -20,15 +20,17 @@ Endpoints:
 
 from __future__ import annotations
 
-from typing import Any
-from uuid import UUID
+import contextlib
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.session import get_session
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -154,8 +156,8 @@ async def login(
     """Authenticate with email + password."""
     from src.services.auth import auth_service
     from src.services.password_policy import password_policy_service
-    from src.services.totp import totp_service
     from src.services.sessions import session_service
+    from src.services.totp import totp_service
 
     # Check account lockout
     if await password_policy_service.is_locked(user_id=body.email):
@@ -170,10 +172,8 @@ async def login(
         result = await auth_service.login(db, email=body.email, password=body.password)
     except Exception:
         # Record failed attempt
-        try:
+        with contextlib.suppress(Exception):
             await password_policy_service.record_failed_attempt(user_id=body.email)
-        except Exception:
-            pass
         raise
 
     # Clear failed attempts on success

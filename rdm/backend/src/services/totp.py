@@ -15,15 +15,16 @@ import hmac
 import secrets
 import struct
 import time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
 import structlog
-from sqlalchemy import select, update
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 
-from src.config import get_settings
-from src.errors.base import AuthenticationError, NotFoundError, ValidationError
+from src.errors.base import AuthenticationError, NotFoundError
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -126,6 +127,7 @@ class TOTPService:
         # Store pending setup in Redis (expires in 10 minutes)
         try:
             import json
+
             from src.cache.redis import get_redis
 
             redis = await get_redis()
@@ -163,6 +165,7 @@ class TOTPService:
         This confirms the user has successfully configured their authenticator.
         """
         import json
+
         from src.cache.redis import get_redis
 
         redis = await get_redis()
@@ -219,6 +222,7 @@ class TOTPService:
         Also accepts recovery codes (one-time use).
         """
         import json
+
         from src.cache.redis import get_redis
 
         redis = await get_redis()
@@ -304,6 +308,7 @@ class TOTPService:
             )
 
         import json
+
         from src.cache.redis import get_redis
 
         redis = await get_redis()

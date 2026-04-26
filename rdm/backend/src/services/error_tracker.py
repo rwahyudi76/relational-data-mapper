@@ -16,21 +16,23 @@ from __future__ import annotations
 
 import csv
 import io
-import uuid
-from datetime import datetime, timezone
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.job import JobError, JobErrorSeverity
+
+if TYPE_CHECKING:
+    import uuid
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
 
-class ErrorType(str, Enum):
+class ErrorType(StrEnum):
     VALIDATION = "VALIDATION"
     TRANSFORMATION = "TRANSFORMATION"
     FK_NOT_FOUND = "FK_NOT_FOUND"
@@ -62,10 +64,7 @@ class ErrorTracker:
 
         Buffers errors and flushes in batches for performance.
         """
-        if isinstance(error_type, ErrorType):
-            error_code = error_type.value
-        else:
-            error_code = error_type
+        error_code = error_type.value if isinstance(error_type, ErrorType) else error_type
 
         error = JobError(
             job_id=self._job_id,

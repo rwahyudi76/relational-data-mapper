@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import time
 import uuid
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -24,7 +24,7 @@ logger = structlog.get_logger(__name__)
 # Models
 # ---------------------------------------------------------------------------
 
-class StepType(str, Enum):
+class StepType(StrEnum):
     FUNCTION = "function"
     CONDITIONAL = "conditional"
     EXPRESSION = "expression"

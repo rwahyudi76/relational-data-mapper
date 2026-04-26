@@ -24,21 +24,23 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.session import get_session
-from src.services import analytics as analytics_svc
 from src.services import alerts as alerts_svc
-from src.services import transfer_stats as stats_svc
-from src.services import cost_estimator
-from src.services import cost_tracker
+from src.services import analytics as analytics_svc
+from src.services import cost_estimator, cost_tracker, slo_tracker
 from src.services import metrics as metrics_svc
-from src.services import slo_tracker
+from src.services import transfer_stats as stats_svc
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(tags=["analytics"])
 

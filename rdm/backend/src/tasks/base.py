@@ -5,12 +5,10 @@ All RDM Celery tasks should inherit from RDMTask.
 
 from __future__ import annotations
 
-import uuid
 from typing import Any
 
 import structlog
 from celery import Task
-from celery.exceptions import MaxRetriesExceededError, SoftTimeLimitExceeded
 
 from src.tasks.celery_app import celery_app
 

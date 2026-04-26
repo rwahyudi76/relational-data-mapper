@@ -15,12 +15,10 @@ Error codes: RDM-9000..RDM-9099
 
 from __future__ import annotations
 
-import asyncio
-import json
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -32,7 +30,7 @@ logger = structlog.get_logger(__name__)
 # ── CRDT Types ───────────────────────────────────────────────────────────────
 
 
-class OperationType(str, Enum):
+class OperationType(StrEnum):
     """Types of collaborative operations."""
 
     ADD_NODE = "add_node"
@@ -76,7 +74,7 @@ class Operation:
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     op_type: OperationType = OperationType.CURSOR_MOVE
     participant_id: str = ""
-    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
     clock: VectorClock = field(default_factory=VectorClock)
     payload: dict[str, Any] = field(default_factory=dict)
 
@@ -92,7 +90,7 @@ class Participant:
     cursor_position: dict[str, float] = field(default_factory=dict)
     selected_nodes: list[str] = field(default_factory=list)
     color: str = "#3B82F6"
-    connected_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    connected_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
 class CollaborationRoom:
@@ -108,7 +106,7 @@ class CollaborationRoom:
         self.participants: dict[str, Participant] = {}
         self.operation_log: list[Operation] = []
         self.clock = VectorClock()
-        self.created_at = datetime.now(timezone.utc)
+        self.created_at = datetime.now(UTC)
 
     async def join(self, websocket: WebSocket, user_id: str, display_name: str) -> Participant:
         """Add a participant to the room."""

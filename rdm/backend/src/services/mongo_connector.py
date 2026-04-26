@@ -14,13 +14,10 @@ This module is a Phase 2 placeholder. Full implementation requires:
 
 from __future__ import annotations
 
-import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import structlog
-
-from src.errors.base import ValidationError
 
 logger = structlog.get_logger(__name__)
 
@@ -58,10 +55,7 @@ class MongoConnection:
 
     def build_uri(self) -> str:
         """Build a MongoDB connection URI."""
-        if self.username and self.password:
-            auth = f"{self.username}:{self.password}@"
-        else:
-            auth = ""
+        auth = f"{self.username}:{self.password}@" if self.username and self.password else ""
 
         uri = f"mongodb://{auth}{self.host}:{self.port}/{self.database}"
         params = []
@@ -97,11 +91,11 @@ class MongoConnection:
                 host=self.host,
                 database=self.database,
             )
-        except ImportError:
+        except ImportError as err:
             raise NotImplementedError(
                 "MongoDB support requires the 'motor' package. "
                 "Install with: pip install motor>=3.3"
-            )
+            ) from err
 
     async def disconnect(self) -> None:
         """Close the MongoDB connection."""
@@ -128,13 +122,13 @@ class MongoConnection:
                 "status": "connected",
                 "version": result.get("version", "unknown"),
                 "uptime_seconds": result.get("uptime", 0),
-                "tested_at": datetime.now(timezone.utc).isoformat(),
+                "tested_at": datetime.now(UTC).isoformat(),
             }
         except Exception as exc:
             return {
                 "status": "error",
                 "error": str(exc),
-                "tested_at": datetime.now(timezone.utc).isoformat(),
+                "tested_at": datetime.now(UTC).isoformat(),
             }
 
 
@@ -283,11 +277,7 @@ def _traverse_document(
         return
 
     for key, value in doc.items():
-        if key == "_id" and prefix == "":
-            # Special handling for _id
-            path = "_id"
-        else:
-            path = f"{prefix}.{key}" if prefix else key
+        path = "_id" if key == "_id" and prefix == "" else (f"{prefix}.{key}" if prefix else key)
 
         if path not in stats:
             stats[path] = {

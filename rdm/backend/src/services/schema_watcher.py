@@ -12,16 +12,18 @@ Also checks if detected changes could break existing RDM mappings.
 
 from __future__ import annotations
 
-import uuid
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
 from src.cache.strategy import cache_get, cache_key, cache_set
-from src.errors.base import SchemaIntrospectionError
-from src.models.connection import Connection
 from src.services.introspector import introspect_schema, invalidate_schema_cache
+
+if TYPE_CHECKING:
+    import uuid
+
+    from src.models.connection import Connection
 
 logger = structlog.get_logger(__name__)
 
@@ -55,7 +57,7 @@ async def check_schema_changes(
         await _store_snapshot(connection.id, current_schema)
         return {
             "has_changes": False,
-            "checked_at": datetime.now(timezone.utc).isoformat(),
+            "checked_at": datetime.now(UTC).isoformat(),
             "message": "No previous snapshot found. Current schema stored as baseline.",
             "summary": _empty_summary(),
             "changes": [],
@@ -82,7 +84,7 @@ async def check_schema_changes(
 
     return {
         "has_changes": has_changes,
-        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "checked_at": datetime.now(UTC).isoformat(),
         "summary": summary,
         "changes": changes,
         "breaking_changes": breaking,
@@ -103,7 +105,7 @@ async def _store_snapshot(
     key = _snapshot_cache_key(connection_id)
     snapshot = {
         "schema": schema,
-        "captured_at": datetime.now(timezone.utc).isoformat(),
+        "captured_at": datetime.now(UTC).isoformat(),
     }
     await cache_set(key, snapshot, ttl=SNAPSHOT_TTL)
 

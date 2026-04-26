@@ -15,16 +15,18 @@ from __future__ import annotations
 
 import asyncio
 import time
-import uuid
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.models.job import Job
 from src.services.db_connector import get_target_engine
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from src.models.job import Job
 
 logger = structlog.get_logger(__name__)
 
@@ -108,7 +110,7 @@ class ParallelExecutor:
             ]
             results = await asyncio.gather(*tasks, return_exceptions=True)
 
-            for table_name, result in zip(level, results):
+            for table_name, result in zip(level, results, strict=False):
                 if isinstance(result, Exception):
                     self._result.failed_tables.append(table_name)
                     self._result.errors.append({
@@ -183,9 +185,9 @@ class ParallelExecutor:
         Returns a list of sets, where each set contains tables that can
         execute in parallel at that level.
         """
-        in_degree: dict[str, int] = {node: 0 for node in graph}
+        in_degree: dict[str, int] = dict.fromkeys(graph, 0)
         for node, deps in graph.items():
-            for dep in deps:
+            for _dep in deps:
                 in_degree[node] = in_degree.get(node, 0) + 1
 
         # Start with nodes that have no dependencies

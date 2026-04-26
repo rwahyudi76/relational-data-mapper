@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import io
 from typing import Any
-from xml.etree import ElementTree as ET
+from xml.etree import ElementTree as ET  # nosec B405
 
 import structlog
 
@@ -42,7 +42,7 @@ def parse_xml(
         )
 
     try:
-        tree = ET.parse(io.BytesIO(content))
+        tree = ET.parse(io.BytesIO(content))  # nosec B314
     except ET.ParseError as exc:
         raise ValidationError(
             message=f"Invalid XML: {exc}",

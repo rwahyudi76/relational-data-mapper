@@ -7,17 +7,20 @@ patterns and configurable policies.
 from __future__ import annotations
 
 import enum
-import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy import Boolean, DateTime, Enum, Float, Integer, String, Text, func, select, update
+from sqlalchemy import Boolean, Enum, Integer, String, func, select
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.db.base import Base, UUIDMixin, TimestampMixin
+from src.db.base import Base, TimestampMixin, UUIDMixin
+
+if TYPE_CHECKING:
+    import uuid
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -25,7 +28,7 @@ logger = structlog.get_logger(__name__)
 # ── Enums ────────────────────────────────────────────────────────────────────
 
 
-class StorageTier(str, enum.Enum):
+class StorageTier(enum.StrEnum):
     HOT = "hot"      # Active data, fast access (SSD, primary DB)
     WARM = "warm"    # Recent data, moderate access (secondary storage)
     COLD = "cold"    # Archive data, infrequent access (S3/Glacier)
@@ -151,7 +154,7 @@ def evaluate_tier(
     warm_to_cold_days: int = 90,
 ) -> StorageTier:
     """Determine the appropriate tier based on last access date."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     age_days = (now - last_accessed).days
 
     if age_days <= hot_to_warm_days:

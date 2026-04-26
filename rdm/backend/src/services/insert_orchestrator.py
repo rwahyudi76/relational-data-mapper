@@ -11,17 +11,19 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.services.relationship_handler import (
-    RelationshipHandler,
     ForeignKeyRelation,
+    RelationshipHandler,
     relationship_handler,
 )
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -117,7 +119,7 @@ class InsertOrchestrator:
         tables = {c.table for c in configs}
 
         for config in configs:
-            for col, fk in config.fk_mappings.items():
+            for _col, fk in config.fk_mappings.items():
                 relations.append(
                     ForeignKeyRelation(
                         source_table=config.table,
@@ -253,7 +255,7 @@ class InsertOrchestrator:
         """Resolve FK columns in rows using parent returned IDs."""
         rows = list(config.rows)  # shallow copy
 
-        for col, fk_mapping in config.fk_mappings.items():
+        for _col, fk_mapping in config.fk_mappings.items():
             parent_ids = self._returned_ids.get(fk_mapping.parent_table, [])
 
             if not parent_ids:

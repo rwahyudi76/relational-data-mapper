@@ -6,19 +6,20 @@ and column-level statistics.
 
 from __future__ import annotations
 
+import contextlib
 import re
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime
+from enum import StrEnum
 from typing import Any
-from enum import Enum
 
 import structlog
 
 logger = structlog.get_logger(__name__)
 
 
-class DetectedType(str, Enum):
+class DetectedType(StrEnum):
     """Supported detected column types."""
 
     STRING = "string"
@@ -217,10 +218,8 @@ def detect_column_type(
     if most_common_type in (DetectedType.INTEGER, DetectedType.FLOAT):
         numeric_vals = []
         for v in non_null_values:
-            try:
+            with contextlib.suppress(ValueError, TypeError):
                 numeric_vals.append(float(str(v)))
-            except (ValueError, TypeError):
-                pass
         if numeric_vals:
             min_val = min(numeric_vals)
             max_val = max(numeric_vals)
@@ -235,7 +234,7 @@ def detect_column_type(
             max_val = max(string_values)
 
     # Sample values (first N non-null)
-    sample_values = [v for v in non_null_values[:sample_size]]
+    sample_values = list(non_null_values[:sample_size])
 
     stats = ColumnStats(
         null_count=null_count,

@@ -11,9 +11,8 @@ Supported databases: PostgreSQL, MySQL, SQLite, MSSQL, MariaDB, Oracle.
 
 from __future__ import annotations
 
-import uuid
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from cryptography.fernet import Fernet, InvalidToken
@@ -26,12 +25,14 @@ from sqlalchemy.ext.asyncio import (
 
 from src.config import get_settings
 from src.errors.base import (
-    ConnectionError as RDMConnectionError,
     ConnectionTestError,
     NotFoundError,
     ValidationError,
 )
 from src.models.connection import Connection, ConnectionRole, DatabaseType
+
+if TYPE_CHECKING:
+    import uuid
 
 logger = structlog.get_logger(__name__)
 
@@ -317,7 +318,7 @@ async def delete_connection(
         session, connection_id, workspace_id=workspace_id
     )
     connection.is_deleted = True
-    connection.deleted_at = datetime.now(timezone.utc)
+    connection.deleted_at = datetime.now(UTC)
     await session.flush()
 
     # Clean up engine pool
@@ -331,10 +332,7 @@ async def test_connection(connection: Connection) -> dict[str, Any]:
     try:
         engine = await get_target_engine(connection)
         async with engine.connect() as conn:
-            if connection.db_type in (DatabaseType.POSTGRESQL, DatabaseType.MARIADB):
-                result = await conn.execute(text("SELECT version()"))
-                version = result.scalar()
-            elif connection.db_type == DatabaseType.MYSQL:
+            if connection.db_type in (DatabaseType.POSTGRESQL, DatabaseType.MARIADB) or connection.db_type == DatabaseType.MYSQL:
                 result = await conn.execute(text("SELECT version()"))
                 version = result.scalar()
             elif connection.db_type == DatabaseType.MSSQL:
@@ -356,7 +354,7 @@ async def test_connection(connection: Connection) -> dict[str, Any]:
             "status": "connected",
             "database_type": connection.db_type.value,
             "version": str(version) if version else "unknown",
-            "tested_at": datetime.now(timezone.utc).isoformat(),
+            "tested_at": datetime.now(UTC).isoformat(),
         }
     except Exception as exc:
         logger.warning(

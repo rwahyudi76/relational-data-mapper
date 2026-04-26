@@ -9,17 +9,16 @@ Provides:
 
 from __future__ import annotations
 
-import json
-import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import delete, select, update
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.config import get_settings
 from src.errors.base import NotFoundError
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -46,9 +45,9 @@ class RetentionService:
 
         Soft-deletes job records and removes associated row/error data.
         """
-        from src.models.job import Job, JobRow, JobError
+        from src.models.job import Job, JobError, JobRow
 
-        cutoff = datetime.now(timezone.utc) - timedelta(days=retention_days)
+        cutoff = datetime.now(UTC) - timedelta(days=retention_days)
 
         # Find jobs to purge
         query = select(Job.id).where(
@@ -83,7 +82,7 @@ class RetentionService:
         await db.execute(
             update(Job)
             .where(Job.id.in_(job_ids))
-            .values(is_deleted=True, deleted_at=datetime.now(timezone.utc))
+            .values(is_deleted=True, deleted_at=datetime.now(UTC))
         )
 
         logger.info(
@@ -145,7 +144,7 @@ class RetentionService:
         """Delete audit log entries older than retention period."""
         from src.models.audit import AuditLog
 
-        cutoff = datetime.now(timezone.utc) - timedelta(days=retention_days)
+        cutoff = datetime.now(UTC) - timedelta(days=retention_days)
 
         if dry_run:
             result = await db.execute(
@@ -182,10 +181,10 @@ class RetentionService:
 
         Collects: user profile, workspace memberships, jobs, mappings, audit logs.
         """
+        from src.models.audit import AuditLog
+        from src.models.job import Job
         from src.models.user import User
         from src.models.workspace import WorkspaceMember
-        from src.models.job import Job
-        from src.models.audit import AuditLog
 
         # User profile
         result = await db.execute(select(User).where(User.id == user_id))
@@ -195,7 +194,7 @@ class RetentionService:
 
         export: dict[str, Any] = {
             "export_version": "1.0",
-            "exported_at": datetime.now(timezone.utc).isoformat(),
+            "exported_at": datetime.now(UTC).isoformat(),
             "user": {
                 "id": str(user.id),
                 "email": user.email,
@@ -273,7 +272,7 @@ class RetentionService:
             .values(
                 is_deleted=True,
                 is_active=False,
-                deleted_at=datetime.now(timezone.utc),
+                deleted_at=datetime.now(UTC),
             )
         )
 
@@ -332,6 +331,7 @@ def register_retention_tasks() -> None:
     def task_purge_old_jobs(workspace_id: str | None = None, retention_days: int = 90) -> dict:
         """Celery task wrapper for purge_old_jobs."""
         import asyncio
+
         from src.db.session import AsyncSessionFactory
 
         async def _run() -> dict:
@@ -359,6 +359,7 @@ def register_retention_tasks() -> None:
     def task_purge_audit_logs(retention_days: int = 365) -> dict:
         """Celery task wrapper for purge_old_audit_logs."""
         import asyncio
+
         from src.db.session import AsyncSessionFactory
 
         async def _run() -> dict:

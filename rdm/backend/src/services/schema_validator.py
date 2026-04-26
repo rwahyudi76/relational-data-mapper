@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -24,7 +24,7 @@ logger = structlog.get_logger(__name__)
 # ── Enums & Data Classes ──────────────────────────────────────────────────
 
 
-class ViolationType(str, Enum):
+class ViolationType(StrEnum):
     NOT_NULL = "not_null"
     TYPE_OVERFLOW = "type_overflow"
     TYPE_MISMATCH = "type_mismatch"
@@ -392,18 +392,17 @@ class SchemaValidator:
             threshold = float(comp_match.group(2))
             try:
                 num_val = float(value)
-                if op == ">":
-                    return num_val > threshold
-                elif op == "<":
-                    return num_val < threshold
-                elif op == ">=":
-                    return num_val >= threshold
-                elif op == "<=":
-                    return num_val <= threshold
-                elif op == "=":
-                    return num_val == threshold
-                elif op == "!=":
-                    return num_val != threshold
+                op_map: dict[str, Any] = {
+                    ">": lambda a, b: a > b,
+                    "<": lambda a, b: a < b,
+                    ">=": lambda a, b: a >= b,
+                    "<=": lambda a, b: a <= b,
+                    "=": lambda a, b: a == b,
+                    "!=": lambda a, b: a != b,
+                }
+                evaluator = op_map.get(op)
+                if evaluator is not None:
+                    return evaluator(num_val, threshold)
             except (ValueError, TypeError):
                 return False
 

@@ -7,17 +7,31 @@ after each job completion or on a periodic schedule.
 from __future__ import annotations
 
 import enum
-import uuid
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, Text, func, select
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Enum,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    func,
+    select,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.db.base import Base, UUIDMixin, TimestampMixin
+from src.db.base import Base, TimestampMixin, UUIDMixin
+
+if TYPE_CHECKING:
+    import uuid
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -25,7 +39,7 @@ logger = structlog.get_logger(__name__)
 # ── Enums ────────────────────────────────────────────────────────────────────
 
 
-class AlertCondition(str, enum.Enum):
+class AlertCondition(enum.StrEnum):
     JOB_FAILED = "job_failed"
     ERROR_RATE_EXCEEDED = "error_rate_exceeded"
     DURATION_EXCEEDED = "duration_exceeded"
@@ -33,12 +47,12 @@ class AlertCondition(str, enum.Enum):
     CONSECUTIVE_FAILURES = "consecutive_failures"
 
 
-class AlertChannel(str, enum.Enum):
+class AlertChannel(enum.StrEnum):
     EMAIL = "email"
     WEBHOOK = "webhook"
 
 
-class AlertSeverity(str, enum.Enum):
+class AlertSeverity(enum.StrEnum):
     INFO = "info"
     WARNING = "warning"
     CRITICAL = "critical"
@@ -222,7 +236,7 @@ async def evaluate_alerts(
     )
     rules = rules_result.scalars().all()
     triggered: list[AlertEvent] = []
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     for rule in rules:
         # Check cooldown
@@ -294,7 +308,7 @@ async def acknowledge_alert(
 
     event.acknowledged = True
     event.acknowledged_by = acknowledged_by
-    event.acknowledged_at = datetime.now(timezone.utc)
+    event.acknowledged_at = datetime.now(UTC)
     await session.flush()
     return event
 

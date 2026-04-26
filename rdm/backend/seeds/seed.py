@@ -10,15 +10,13 @@ import asyncio
 import uuid
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.session import AsyncSessionFactory, async_engine
-from src.db.base import Base
-from src.models.user import User
-from src.models.workspace import Workspace, WorkspaceMember, WorkspaceRole
-from src.models.connection import Connection, DatabaseType, ConnectionRole
+from src.models.connection import Connection, ConnectionRole, DatabaseType
 from src.models.project import Project, ProjectStatus
 from src.models.template import Template
+from src.models.user import User
+from src.models.workspace import Workspace, WorkspaceMember, WorkspaceRole
 
 
 async def seed_database() -> None:
@@ -174,11 +172,11 @@ async def seed_database() -> None:
 
         await session.commit()
         print("Seed data created successfully.")
-        print(f"  Users: 3 (admin, developer, viewer)")
-        print(f"  Workspace: 1 (demo-workspace)")
-        print(f"  Connections: 2 (MySQL source, PostgreSQL target)")
-        print(f"  Projects: 1")
-        print(f"  Templates: 2")
+        print("  Users: 3 (admin, developer, viewer)")
+        print("  Workspace: 1 (demo-workspace)")
+        print("  Connections: 2 (MySQL source, PostgreSQL target)")
+        print("  Projects: 1")
+        print("  Templates: 2")
 
 
 async def main() -> None:

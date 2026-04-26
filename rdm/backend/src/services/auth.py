@@ -10,16 +10,16 @@ Provides:
 
 from __future__ import annotations
 
+import contextlib
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 from sqlalchemy import select, update
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import get_settings
 from src.errors.base import (
@@ -28,6 +28,9 @@ from src.errors.base import (
     NotFoundError,
     ValidationError,
 )
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -53,13 +56,13 @@ def create_access_token(
 ) -> str:
     """Create a short-lived access JWT (default 15 min)."""
     settings = get_settings()
-    expire = datetime.now(timezone.utc) + timedelta(
+    expire = datetime.now(UTC) + timedelta(
         minutes=expires_minutes or settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES or 15,
     )
     payload: dict[str, Any] = {
         "sub": subject,
         "exp": expire,
-        "iat": datetime.now(timezone.utc),
+        "iat": datetime.now(UTC),
         "type": "access",
         "jti": uuid.uuid4().hex,
     }
@@ -75,13 +78,13 @@ def create_refresh_token(
 ) -> str:
     """Create a long-lived refresh JWT (default 7 days)."""
     settings = get_settings()
-    expire = datetime.now(timezone.utc) + timedelta(
+    expire = datetime.now(UTC) + timedelta(
         days=expires_days or settings.JWT_REFRESH_TOKEN_EXPIRE_DAYS or 7,
     )
     payload: dict[str, Any] = {
         "sub": subject,
         "exp": expire,
-        "iat": datetime.now(timezone.utc),
+        "iat": datetime.now(UTC),
         "type": "refresh",
         "jti": uuid.uuid4().hex,
     }
@@ -271,7 +274,7 @@ class AuthService:
             from src.cache.redis import get_redis
 
             redis = await get_redis()
-            ttl = max(0, int(payload["exp"] - datetime.now(timezone.utc).timestamp()))
+            ttl = max(0, int(payload["exp"] - datetime.now(UTC).timestamp()))
             if old_jti and ttl > 0:
                 await redis.setex(f"rdm:revoked_jti:{old_jti}", ttl, "1")
         except Exception as exc:
@@ -392,10 +395,8 @@ class AuthService:
         )
 
         # Invalidate the reset token
-        try:
+        with contextlib.suppress(Exception):
             await redis.delete(f"rdm:password_reset:{token}")
-        except Exception:
-            pass
 
         logger.info("password_reset_completed", user_id=user_id)
         return {"message": "Password has been reset successfully"}
@@ -433,10 +434,8 @@ class AuthService:
         )
 
         # Clean up
-        try:
+        with contextlib.suppress(Exception):
             await redis.delete(f"rdm:email_verify:{token}")
-        except Exception:
-            pass
 
         logger.info("email_verified", user_id=user_id)
         return {"message": "Email verified successfully. You can now log in."}

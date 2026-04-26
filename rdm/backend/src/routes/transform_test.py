@@ -94,18 +94,18 @@ class ConvertRequest(BaseModel):
 @router.get("/functions", response_model=FunctionListResponse)
 async def list_functions(category: str | None = None) -> FunctionListResponse:
     """List all available built-in transformation functions."""
-    from src.services.transformations.functions import FunctionRegistry, FunctionCategory
+    from src.services.transformations.functions import FunctionCategory, FunctionRegistry
 
     registry = FunctionRegistry.get()
 
     if category:
         try:
             cat = FunctionCategory(category.lower())
-        except ValueError:
+        except ValueError as err:
             raise HTTPException(
                 status_code=400,
                 detail=f"Unknown category: '{category}'. Available: {[c.value for c in FunctionCategory]}",
-            )
+            ) from err
         funcs = [f.to_dict() for f in registry.list_by_category(cat)]
     else:
         funcs = registry.to_dict_list()
@@ -116,7 +116,7 @@ async def list_functions(category: str | None = None) -> FunctionListResponse:
 @router.post("/evaluate", response_model=EvaluateResponse)
 async def evaluate_expression_endpoint(request: EvaluateRequest) -> EvaluateResponse:
     """Evaluate a custom expression against a row."""
-    from src.services.transformations.expression import validate_expression, evaluate_expression
+    from src.services.transformations.expression import evaluate_expression, validate_expression
 
     # Validate first
     validation = validate_expression(request.expression)
@@ -156,6 +156,7 @@ async def test_transform(request: TransformTestRequest) -> TransformTestResponse
     - An expression: {"expression": "..."}
     """
     import time
+
     from src.services.transformations import TransformEngine
 
     start = time.perf_counter()
@@ -200,7 +201,7 @@ async def test_transform(request: TransformTestRequest) -> TransformTestResponse
 @router.post("/validate", response_model=ValidateResponse)
 async def validate_batch(request: ValidateRequest) -> ValidateResponse:
     """Validate a batch of rows against validation rules."""
-    from src.services.transformations.validation import ValidationRuleSet, ValidationRule
+    from src.services.transformations.validation import ValidationRule, ValidationRuleSet
 
     rules = [ValidationRule.model_validate(r) for r in request.rules]
     rule_set = ValidationRuleSet(rules=rules)
@@ -219,13 +220,13 @@ async def validate_batch(request: ValidateRequest) -> ValidateResponse:
 @router.post("/mask")
 async def apply_mask(request: MaskRequest) -> dict[str, Any]:
     """Apply a data masking function."""
-    from src.services.transformations.masking import apply_mask as do_mask, list_mask_types
+    from src.services.transformations.masking import apply_mask as do_mask
 
     try:
         result = do_mask(request.value, request.mask_type, **request.options)
         return {"original": request.value, "masked": _make_serializable(result)}
     except Exception as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/mask/types")
@@ -244,7 +245,7 @@ async def convert_unit(request: ConvertRequest) -> dict[str, Any]:
         result = do_convert(request.value, conversion_type=request.conversion_type, **request.options)
         return {"original": request.value, "converted": result, "type": request.conversion_type}
     except Exception as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 # ---------------------------------------------------------------------------
@@ -253,7 +254,7 @@ async def convert_unit(request: ConvertRequest) -> dict[str, Any]:
 
 def _make_serializable(value: Any) -> Any:
     """Ensure a value is JSON-serializable."""
-    from datetime import datetime, date
+    from datetime import date, datetime
 
     if value is None or isinstance(value, (str, int, float, bool)):
         return value

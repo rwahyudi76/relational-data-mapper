@@ -14,7 +14,7 @@ import hashlib
 import random
 import re
 import string
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import structlog
@@ -33,10 +33,7 @@ def mask_email(value: Any, *, mask_char: str = "*", show_domain_tld: bool = True
     local, domain = s.rsplit("@", 1)
 
     # Mask local part: keep first char
-    if len(local) > 1:
-        masked_local = local[0] + mask_char * 3
-    else:
-        masked_local = mask_char * 3
+    masked_local = local[0] + mask_char * 3 if len(local) > 1 else mask_char * 3
 
     # Mask domain: keep first char and TLD
     if show_domain_tld and "." in domain:
@@ -124,7 +121,7 @@ def randomize(value: Any, *, seed: int | None = None, **_: Any) -> Any:
 
     if isinstance(value, datetime):
         offset_days = rng.randint(-365, 365)
-        base = datetime(2020, 1, 1, tzinfo=timezone.utc)
+        base = datetime(2020, 1, 1, tzinfo=UTC)
         from datetime import timedelta
         return base + timedelta(days=offset_days)
 

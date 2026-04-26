@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import json
 import time
-from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -278,28 +277,26 @@ class ErrorAssistant:
         self, fix_key: str, pattern: ErrorPattern
     ) -> dict[str, Any] | None:
         """Build transformation config for auto-fixable errors."""
-        if fix_key == "not_null":
-            return {
+        fix_templates: dict[str, dict[str, Any]] = {
+            "not_null": {
                 "type": "default",
                 "columns": pattern.affected_columns,
                 "config": {"value": ""},
-            }
-        elif fix_key == "type_mismatch":
-            return {
+            },
+            "type_mismatch": {
                 "type": "cast",
                 "columns": pattern.affected_columns,
-            }
-        elif fix_key == "length_overflow":
-            return {
+            },
+            "length_overflow": {
                 "type": "truncate",
                 "columns": pattern.affected_columns,
-            }
-        elif fix_key == "duplicate_key":
-            return {
+            },
+            "duplicate_key": {
                 "type": "upsert_mode",
                 "strategy": "update_on_conflict",
-            }
-        return None
+            },
+        }
+        return fix_templates.get(fix_key)
 
     async def _generate_explanation(self, result: ErrorAnalysisResult) -> str:
         """Generate AI explanation of errors and fixes."""

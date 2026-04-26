@@ -15,12 +15,11 @@ Error codes: RDM-9350..RDM-9399
 
 from __future__ import annotations
 
-import asyncio
 import uuid
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -28,7 +27,7 @@ import structlog
 logger = structlog.get_logger(__name__)
 
 
-class NodeType(str, Enum):
+class NodeType(StrEnum):
     SOURCE = "source"
     TRANSFORM = "transform"
     FILTER = "filter"
@@ -37,7 +36,7 @@ class NodeType(str, Enum):
     CONDITIONAL = "conditional"
 
 
-class PipelineStatus(str, Enum):
+class PipelineStatus(StrEnum):
     DRAFT = "draft"
     RUNNING = "running"
     PAUSED = "paused"
@@ -46,7 +45,7 @@ class PipelineStatus(str, Enum):
     CANCELLED = "cancelled"
 
 
-class NodeStatus(str, Enum):
+class NodeStatus(StrEnum):
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
@@ -92,7 +91,7 @@ class Pipeline:
     edges: list[PipelineEdge] = field(default_factory=list)
     status: PipelineStatus = PipelineStatus.DRAFT
     created_by: str = ""
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     started_at: datetime | None = None
     completed_at: datetime | None = None
 
@@ -179,7 +178,7 @@ class PipelineEngine:
             raise ValueError(f"Pipeline validation failed: {errors}")
 
         pipeline.status = PipelineStatus.RUNNING
-        pipeline.started_at = datetime.now(timezone.utc)
+        pipeline.started_at = datetime.now(UTC)
         logger.info("pipeline_started", pipeline_id=pipeline_id)
 
         try:
@@ -188,7 +187,7 @@ class PipelineEngine:
             for node_id in execution_order:
                 node = pipeline.nodes[node_id]
                 node.status = NodeStatus.RUNNING
-                node.started_at = datetime.now(timezone.utc)
+                node.started_at = datetime.now(UTC)
 
                 try:
                     await self._execute_node(pipeline, node)
@@ -203,7 +202,7 @@ class PipelineEngine:
                     pipeline.status = PipelineStatus.FAILED
                     return pipeline
                 finally:
-                    node.completed_at = datetime.now(timezone.utc)
+                    node.completed_at = datetime.now(UTC)
 
             pipeline.status = PipelineStatus.COMPLETED
 
@@ -212,7 +211,7 @@ class PipelineEngine:
             logger.error("pipeline_failed", pipeline_id=pipeline_id, error=str(exc))
 
         finally:
-            pipeline.completed_at = datetime.now(timezone.utc)
+            pipeline.completed_at = datetime.now(UTC)
 
         logger.info("pipeline_completed", pipeline_id=pipeline_id, status=pipeline.status.value)
         return pipeline

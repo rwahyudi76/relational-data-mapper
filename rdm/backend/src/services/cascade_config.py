@@ -9,7 +9,7 @@ Error codes: RDM-3280..RDM-3299
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -17,7 +17,7 @@ import structlog
 logger = structlog.get_logger(__name__)
 
 
-class CascadeAction(str, Enum):
+class CascadeAction(StrEnum):
     """What happens to child rows when a parent is deleted/updated."""
 
     CASCADE = "cascade"         # Delete/update children too
@@ -27,7 +27,7 @@ class CascadeAction(str, Enum):
     NO_ACTION = "no_action"     # Database-level no action
 
 
-class OrphanHandling(str, Enum):
+class OrphanHandling(StrEnum):
     """How to handle orphan records (children without valid parents)."""
 
     SKIP = "skip"               # Skip orphan rows during import

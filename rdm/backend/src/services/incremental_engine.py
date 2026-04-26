@@ -16,17 +16,16 @@ from __future__ import annotations
 
 import hashlib
 import json
-import uuid
-from datetime import datetime, timezone
-from enum import Enum
-from typing import Any
+from datetime import UTC, datetime
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.cache.redis import get_redis
-from src.services.db_connector import get_target_engine
+
+if TYPE_CHECKING:
+    import uuid
 
 logger = structlog.get_logger(__name__)
 
@@ -34,13 +33,13 @@ HASH_PREFIX = "rdm:rowhash"
 HASH_TTL = 604800  # 7 days
 
 
-class ChangeDetectionStrategy(str, Enum):
+class ChangeDetectionStrategy(StrEnum):
     HASH = "hash"
     TIMESTAMP = "timestamp"
     VERSION = "version"
 
 
-class RowChangeType(str, Enum):
+class RowChangeType(StrEnum):
     NEW = "new"
     MODIFIED = "modified"
     UNCHANGED = "unchanged"
@@ -174,7 +173,7 @@ class IncrementalEngine:
         existing_hashes: dict[str, str | None] = {}
         if keys:
             values = await redis.mget(keys)
-            for key, val in zip(keys, values):
+            for key, val in zip(keys, values, strict=False):
                 pk = key.split(":")[-1]
                 existing_hashes[pk] = val
 
@@ -239,7 +238,7 @@ class IncrementalEngine:
                 unchanged_rows.append(row)
 
         # Update last run timestamp
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         await redis.set(last_run_key, now, ex=HASH_TTL)
 
         logger.info(

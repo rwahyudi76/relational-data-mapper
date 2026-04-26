@@ -11,10 +11,7 @@ Usage:
 from __future__ import annotations
 
 import json
-import math
-import re
 import time
-from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -219,19 +216,18 @@ class QualityReporter:
         score.uniqueness = (distinct / len(non_null)) * 100
 
         # Low uniqueness warning (possible data quality issue for ID-like columns)
-        if column.endswith("_id") or column == "id":
-            if score.uniqueness < 90:
-                issues.append(
-                    QualityIssue(
-                        column=column,
-                        issue_type="inconsistency",
-                        severity="high",
-                        description=f"ID column has only {score.uniqueness:.1f}% unique values",
-                        affected_rows=len(non_null) - distinct,
-                        affected_percentage=100 - score.uniqueness,
-                        recommended_fix="Investigate duplicate IDs — may indicate data merge issues",
-                    )
+        if (column.endswith("_id") or column == "id") and score.uniqueness < 90:
+            issues.append(
+                QualityIssue(
+                    column=column,
+                    issue_type="inconsistency",
+                    severity="high",
+                    description=f"ID column has only {score.uniqueness:.1f}% unique values",
+                    affected_rows=len(non_null) - distinct,
+                    affected_percentage=100 - score.uniqueness,
+                    recommended_fix="Investigate duplicate IDs — may indicate data merge issues",
                 )
+            )
 
         # Encoding issues
         encoding_bad = [

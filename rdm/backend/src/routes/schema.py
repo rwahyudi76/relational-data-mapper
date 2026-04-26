@@ -22,19 +22,15 @@ Endpoints:
 
 from __future__ import annotations
 
-import uuid
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
+from pydantic import BaseModel
 
 from src.db.session import get_session
-from src.models.connection import DatabaseType
 from src.services.db_connector import get_connection
 from src.services.ddl_generator import (
-    TableDefinition,
     execute_ddl,
     preview_ddl,
 )
@@ -58,6 +54,13 @@ from src.services.schema_history import (
     list_snapshots,
 )
 from src.services.schema_watcher import check_schema_changes
+
+if TYPE_CHECKING:
+    import uuid
+
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from src.models.connection import DatabaseType
 
 router = APIRouter(prefix="/databases/{connection_id}", tags=["schema"])
 logger = structlog.get_logger(__name__)

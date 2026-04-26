@@ -8,17 +8,18 @@ from __future__ import annotations
 
 import os
 import time
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import func, select, text
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.cache.redis import get_redis
-from src.config import get_settings
 from src.db.session import async_engine
 from src.models.job import Job, JobStatus
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -27,7 +28,7 @@ async def get_system_health(session: AsyncSession) -> dict[str, Any]:
     """Comprehensive system health check — aggregates all subsystem statuses."""
     start = time.perf_counter()
     health: dict[str, Any] = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "status": "healthy",
         "components": {},
     }

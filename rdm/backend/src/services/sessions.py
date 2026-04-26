@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import structlog
@@ -75,7 +75,7 @@ class SessionService:
         from src.cache.redis import get_redis
 
         session_id = uuid.uuid4().hex
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         device_info = _parse_user_agent(user_agent or "")
 
@@ -169,7 +169,7 @@ class SessionService:
 
         if raw:
             data = json.loads(raw)
-            data["last_active_at"] = datetime.now(timezone.utc).isoformat()
+            data["last_active_at"] = datetime.now(UTC).isoformat()
             ttl = await redis.ttl(f"{SESSION_KEY_PREFIX}:{session_id}")
             if ttl > 0:
                 await redis.setex(

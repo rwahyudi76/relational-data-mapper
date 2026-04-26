@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import enum
-import uuid
+from typing import TYPE_CHECKING
 
-from sqlalchemy import Enum, ForeignKey, Integer, String, Text, Boolean
+from sqlalchemy import Boolean, Enum, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.db.base import Base, UUIDMixin, TimestampMixin, SoftDeleteMixin
+from src.db.base import Base, SoftDeleteMixin, TimestampMixin, UUIDMixin
+
+if TYPE_CHECKING:
+    import uuid
 
 
-class DatabaseType(str, enum.Enum):
+class DatabaseType(enum.StrEnum):
     POSTGRESQL = "postgresql"
     MYSQL = "mysql"
     MSSQL = "mssql"
@@ -22,7 +25,7 @@ class DatabaseType(str, enum.Enum):
     MONGODB = "mongodb"
 
 
-class ConnectionRole(str, enum.Enum):
+class ConnectionRole(enum.StrEnum):
     SOURCE = "source"
     TARGET = "target"
     BOTH = "both"
@@ -57,7 +60,7 @@ class Connection(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
     cached_schema: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     # Relationships
-    workspace: Mapped["Workspace"] = relationship("Workspace", back_populates="connections")  # type: ignore[name-defined]  # noqa: F821
+    workspace: Mapped[Workspace] = relationship("Workspace", back_populates="connections")  # type: ignore[name-defined]  # noqa: F821
 
     def __repr__(self) -> str:
         return f"<Connection {self.name} ({self.db_type.value})>"

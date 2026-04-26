@@ -11,15 +11,12 @@ from __future__ import annotations
 
 import json
 import re
-import time
 from typing import Any
 
 import structlog
-from sqlalchemy import select, update
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.errors.base import AuthenticationError, ValidationError
-from src.services.auth import hash_password, verify_password
+from src.services.auth import verify_password
 
 logger = structlog.get_logger(__name__)
 

@@ -10,8 +10,8 @@ Error codes: RDM-3320..RDM-3339
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
@@ -21,7 +21,9 @@ from src.services.dedup_engine import (
     UniqueKeyDef,
     dedup_engine,
 )
-from src.services.composite_keys import CompositeKeyDef, composite_key_handler
+
+if TYPE_CHECKING:
+    from src.services.composite_keys import CompositeKeyDef
 
 logger = structlog.get_logger(__name__)
 
@@ -177,7 +179,7 @@ class DedupPreview:
                 if timestamp_column:
                     ts_values = [
                         (i, r.get(timestamp_column, ""))
-                        for i, r in zip(group.row_indices, group.rows)
+                        for i, r in zip(group.row_indices, group.rows, strict=False)
                     ]
                     survivor_idx = max(ts_values, key=lambda x: x[1])[0]
                     action = f"keep newest (index {survivor_idx})"
@@ -189,7 +191,7 @@ class DedupPreview:
                 if timestamp_column:
                     ts_values = [
                         (i, r.get(timestamp_column, ""))
-                        for i, r in zip(group.row_indices, group.rows)
+                        for i, r in zip(group.row_indices, group.rows, strict=False)
                     ]
                     survivor_idx = min(ts_values, key=lambda x: x[1])[0]
                     action = f"keep oldest (index {survivor_idx})"
@@ -206,10 +208,7 @@ class DedupPreview:
 
             cluster = DuplicateCluster(
                 key_columns=list(unique_key.columns),
-                key_values={
-                    col: val
-                    for col, val in zip(unique_key.columns, key_vals)
-                },
+                key_values=dict(zip(unique_key.columns, key_vals, strict=False)),
                 row_count=group.count,
                 row_indices=group.row_indices,
                 survivor_index=survivor_idx,
@@ -249,7 +248,7 @@ class DedupPreview:
         result = DedupPreviewResult(
             table=table,
             strategy=strategy.value,
-            generated_at=datetime.now(timezone.utc).isoformat(),
+            generated_at=datetime.now(UTC).isoformat(),
             total_source_rows=len(rows),
         )
 

@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import enum
-import uuid
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Enum, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.db.base import Base, UUIDMixin, TimestampMixin, SoftDeleteMixin
+from src.db.base import Base, SoftDeleteMixin, TimestampMixin, UUIDMixin
+
+if TYPE_CHECKING:
+    import uuid
 
 
-class MappingStatus(str, enum.Enum):
+class MappingStatus(enum.StrEnum):
     DRAFT = "draft"
     VALIDATED = "validated"
     ACTIVE = "active"
@@ -36,11 +39,11 @@ class Mapping(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
     current_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
 
     # Relationships
-    project: Mapped["Project"] = relationship("Project", back_populates="mappings")  # type: ignore[name-defined]  # noqa: F821
-    versions: Mapped[list["MappingVersion"]] = relationship(
+    project: Mapped[Project] = relationship("Project", back_populates="mappings")  # type: ignore[name-defined]  # noqa: F821
+    versions: Mapped[list[MappingVersion]] = relationship(
         "MappingVersion", back_populates="mapping", lazy="selectin"
     )
-    transformation_rules: Mapped[list["TransformationRule"]] = relationship(  # type: ignore[name-defined]  # noqa: F821
+    transformation_rules: Mapped[list[TransformationRule]] = relationship(  # type: ignore[name-defined]  # noqa: F821
         "TransformationRule", back_populates="mapping", lazy="selectin"
     )
 
@@ -62,8 +65,8 @@ class MappingVersion(UUIDMixin, TimestampMixin, Base):
     )
 
     # Relationships
-    mapping: Mapped["Mapping"] = relationship("Mapping", back_populates="versions")
-    author: Mapped["User"] = relationship("User", lazy="selectin")  # type: ignore[name-defined]  # noqa: F821
+    mapping: Mapped[Mapping] = relationship("Mapping", back_populates="versions")
+    author: Mapped[User] = relationship("User", lazy="selectin")  # type: ignore[name-defined]  # noqa: F821
 
     def __repr__(self) -> str:
         return f"<MappingVersion {self.mapping_id} v{self.version_number}>"

@@ -17,8 +17,8 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -26,7 +26,7 @@ import structlog
 logger = structlog.get_logger(__name__)
 
 
-class ExportMode(str, Enum):
+class ExportMode(StrEnum):
     FULL_REPLACE = "full_replace"     # Clear sheet, write all rows
     APPEND = "append"                 # Add new rows to end
     INCREMENTAL = "incremental"       # Update changed rows, append new
@@ -55,7 +55,7 @@ class ReverseETLConfig:
     columns: list[ColumnMapping] = field(default_factory=list)
     row_limit: int | None = None
     include_header: bool = True
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
 class ReverseETLService:

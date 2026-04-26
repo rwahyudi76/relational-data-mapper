@@ -12,14 +12,15 @@ from __future__ import annotations
 import hashlib
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy import select, update
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.errors.base import AuthenticationError, NotFoundError, ValidationError
+from src.errors.base import NotFoundError, ValidationError
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -59,6 +60,7 @@ class APIKeyService:
         The plaintext key is returned ONCE. Only the hash is stored.
         """
         import json
+
         from src.cache.redis import get_redis
 
         if role not in ("admin", "editor", "viewer"):
@@ -74,7 +76,7 @@ class APIKeyService:
         expires_at = None
         ttl = None
         if expires_in_days:
-            expires_at = datetime.now(timezone.utc) + timedelta(days=expires_in_days)
+            expires_at = datetime.now(UTC) + timedelta(days=expires_in_days)
             ttl = expires_in_days * 86400
 
         key_data = {
@@ -84,7 +86,7 @@ class APIKeyService:
             "workspace_id": workspace_id,
             "user_id": user_id,
             "role": role,
-            "created_at": datetime.now(timezone.utc).isoformat(),
+            "created_at": datetime.now(UTC).isoformat(),
             "expires_at": expires_at.isoformat() if expires_at else None,
             "last_used_at": None,
             "usage_count": 0,
@@ -137,6 +139,7 @@ class APIKeyService:
     ) -> dict[str, Any] | None:
         """Validate an API key and return its metadata, or None if invalid."""
         import json
+
         from src.cache.redis import get_redis
 
         key_hash = _hash_key(key)
@@ -155,12 +158,12 @@ class APIKeyService:
         expires_at = key_data.get("expires_at")
         if expires_at:
             exp_dt = datetime.fromisoformat(expires_at)
-            if exp_dt < datetime.now(timezone.utc):
+            if exp_dt < datetime.now(UTC):
                 return None
 
         # Update usage tracking (fire-and-forget)
         try:
-            key_data["last_used_at"] = datetime.now(timezone.utc).isoformat()
+            key_data["last_used_at"] = datetime.now(UTC).isoformat()
             key_data["usage_count"] = key_data.get("usage_count", 0) + 1
             await redis.set(f"rdm:api_key:{key_hash}", json.dumps(key_data))
         except Exception:
@@ -177,6 +180,7 @@ class APIKeyService:
     ) -> list[dict[str, Any]]:
         """List all API keys for a workspace (without plaintext keys)."""
         import json
+
         from src.cache.redis import get_redis
 
         redis = await get_redis()
@@ -209,6 +213,7 @@ class APIKeyService:
     ) -> dict[str, str]:
         """Revoke an API key by ID."""
         import json
+
         from src.cache.redis import get_redis
 
         redis = await get_redis()
@@ -252,6 +257,7 @@ class APIKeyService:
     ) -> dict[str, Any]:
         """Rotate an API key: revoke old, create new with same settings."""
         import json
+
         from src.cache.redis import get_redis
 
         redis = await get_redis()

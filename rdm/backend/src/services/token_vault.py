@@ -13,14 +13,14 @@ import base64
 import hashlib
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import structlog
 from cryptography.fernet import Fernet, InvalidToken
 
 from src.config import get_settings
-from src.errors.base import AuthenticationError, NotFoundError
+from src.errors.base import AuthenticationError
 
 logger = structlog.get_logger(__name__)
 
@@ -89,7 +89,7 @@ class TokenVault:
             "token_type": token_type,
             "encrypted_value": encrypted,
             "expires_at": expires_at.isoformat() if expires_at else None,
-            "stored_at": datetime.now(timezone.utc).isoformat(),
+            "stored_at": datetime.now(UTC).isoformat(),
             "metadata": metadata or {},
         }
 
@@ -98,7 +98,7 @@ class TokenVault:
         # Store with TTL if expiry is known
         ttl = None
         if expires_at:
-            delta = expires_at - datetime.now(timezone.utc)
+            delta = expires_at - datetime.now(UTC)
             ttl = max(int(delta.total_seconds()), 60)
 
         if ttl:
@@ -157,7 +157,7 @@ class TokenVault:
         expires_at = record.get("expires_at")
         if expires_at:
             exp_dt = datetime.fromisoformat(expires_at)
-            if exp_dt < datetime.now(timezone.utc):
+            if exp_dt < datetime.now(UTC):
                 await redis.delete(key)
                 return None
 
@@ -165,7 +165,7 @@ class TokenVault:
         fernet = _get_fernet(workspace_id)
         try:
             decrypted = fernet.decrypt(record["encrypted_value"].encode()).decode()
-        except InvalidToken:
+        except InvalidToken as err:
             logger.error(
                 "token_decrypt_failed",
                 workspace_id=workspace_id,
@@ -175,7 +175,7 @@ class TokenVault:
             raise AuthenticationError(
                 message="Failed to decrypt stored token. Key may have been rotated.",
                 code="RDM-1095",
-            )
+            ) from err
 
         # Audit log
         await self._log_access(
@@ -354,7 +354,7 @@ class TokenVault:
 
             redis = await get_redis()
             entry = json.dumps({
-                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
                 "workspace_id": workspace_id,
                 "user_id": user_id,
                 "action": action,

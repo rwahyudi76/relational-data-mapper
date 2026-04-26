@@ -15,19 +15,19 @@ class TestDedupStrategyDetection:
     """Tests for dedup strategy parsing and validation."""
 
     def test_parse_insert_skip(self):
-        assert DedupStrategy.INSERT_SKIP == DedupStrategy("insert_skip")
+        assert DedupStrategy("insert_skip") == DedupStrategy.INSERT_SKIP
 
     def test_parse_upsert(self):
-        assert DedupStrategy.UPSERT == DedupStrategy("upsert")
+        assert DedupStrategy("upsert") == DedupStrategy.UPSERT
 
     def test_parse_insert_update(self):
-        assert DedupStrategy.INSERT_UPDATE == DedupStrategy("insert_update")
+        assert DedupStrategy("insert_update") == DedupStrategy.INSERT_UPDATE
 
     def test_parse_keep_newest(self):
-        assert DedupStrategy.KEEP_NEWEST == DedupStrategy("keep_newest")
+        assert DedupStrategy("keep_newest") == DedupStrategy.KEEP_NEWEST
 
     def test_parse_keep_oldest(self):
-        assert DedupStrategy.KEEP_OLDEST == DedupStrategy("keep_oldest")
+        assert DedupStrategy("keep_oldest") == DedupStrategy.KEEP_OLDEST
 
     def test_invalid_strategy_raises(self):
         with pytest.raises(ValueError):

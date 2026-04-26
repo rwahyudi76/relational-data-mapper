@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import enum
-import uuid
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Enum, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.db.base import Base, UUIDMixin, TimestampMixin, SoftDeleteMixin
+from src.db.base import Base, SoftDeleteMixin, TimestampMixin, UUIDMixin
+
+if TYPE_CHECKING:
+    import uuid
 
 
-class TransformationType(str, enum.Enum):
+class TransformationType(enum.StrEnum):
     RENAME = "rename"
     CAST = "cast"
     DEFAULT_VALUE = "default_value"
@@ -44,13 +47,13 @@ class TransformationRule(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
     order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     # Relationships
-    mapping: Mapped["Mapping"] = relationship("Mapping", back_populates="transformation_rules")  # type: ignore[name-defined]  # noqa: F821
+    mapping: Mapped[Mapping] = relationship("Mapping", back_populates="transformation_rules")  # type: ignore[name-defined]  # noqa: F821
 
     def __repr__(self) -> str:
         return f"<TransformationRule {self.name} ({self.transform_type.value})>"
 
 
-class PipelineStatus(str, enum.Enum):
+class PipelineStatus(enum.StrEnum):
     DRAFT = "draft"
     ACTIVE = "active"
     PAUSED = "paused"

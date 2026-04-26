@@ -12,16 +12,17 @@ Usage:
 
 from __future__ import annotations
 
-import time
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
-from src.models.mapping import Mapping
 from src.services.sql_generator import SQLDialect
+
+if TYPE_CHECKING:
+    from src.models.mapping import Mapping
 
 logger = structlog.get_logger(__name__)
 
@@ -102,7 +103,7 @@ class RollbackPlanGenerator:
             job_id=job_id,
             target_table=self._mapping.target_table,
             dialect=self._dialect.value,
-            generated_at=datetime.now(timezone.utc).isoformat(),
+            generated_at=datetime.now(UTC).isoformat(),
             total_rows=len(self._source_data),
         )
 
@@ -213,15 +214,15 @@ class RollbackPlanGenerator:
     def _build_full_script(self, plan: RollbackPlan) -> str:
         """Build a complete rollback SQL script with safety headers."""
         lines: list[str] = [
-            f"-- ═══════════════════════════════════════════════════════════════",
+            "-- ═══════════════════════════════════════════════════════════════",
             f"-- ROLLBACK PLAN: {plan.plan_id}",
             f"-- Job ID: {plan.job_id}",
             f"-- Target table: {plan.target_table}",
             f"-- Total rows: {plan.total_rows}",
             f"-- Generated: {plan.generated_at}",
             f"-- Dialect: {plan.dialect}",
-            f"-- ═══════════════════════════════════════════════════════════════",
-            f"",
+            "-- ═══════════════════════════════════════════════════════════════",
+            "",
         ]
 
         if plan.warnings:
@@ -258,9 +259,8 @@ class RollbackPlanGenerator:
         """Get columns that can uniquely identify rows."""
         # Check mapping for primary key configuration
         for col, config in self._column_mappings.items():
-            if isinstance(config, dict):
-                if config.get("primary_key") or config.get("unique"):
-                    return [col]
+            if isinstance(config, dict) and (config.get("primary_key") or config.get("unique")):
+                return [col]
         return []
 
     def _get_mapped_value(self, row: dict[str, Any], target_col: str) -> Any:

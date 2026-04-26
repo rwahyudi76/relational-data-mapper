@@ -12,11 +12,10 @@ Usage:
 
 from __future__ import annotations
 
-import time
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime
 from typing import Any
 
 import structlog
@@ -157,7 +156,7 @@ class TokenBudget:
         config = self.get_config(workspace_id)
         entries = self._usage.get(workspace_id, [])
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         today = now.date()
         month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
@@ -230,7 +229,7 @@ class TokenBudget:
             action=action,
             tokens_used=tokens,
             estimated_cost_usd=cost,
-            timestamp=datetime.now(timezone.utc).isoformat(),
+            timestamp=datetime.now(UTC).isoformat(),
         )
 
         self._usage[workspace_id].append(entry)
@@ -251,7 +250,7 @@ class TokenBudget:
         config = self.get_config(workspace_id)
         entries = self._usage.get(workspace_id, [])
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         today = now.date()
         month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
@@ -322,7 +321,7 @@ class TokenBudget:
     ) -> list[CostBreakdown]:
         """Get cost breakdown by action type for current month."""
         entries = self._usage.get(workspace_id, [])
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
         action_data: dict[str, dict[str, Any]] = {}

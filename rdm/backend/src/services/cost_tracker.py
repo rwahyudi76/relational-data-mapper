@@ -7,17 +7,29 @@ Supports budget alerts when spending approaches thresholds.
 from __future__ import annotations
 
 import enum
-import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, Text, func, select
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Enum,
+    Float,
+    String,
+    Text,
+    func,
+    select,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.db.base import Base, UUIDMixin, TimestampMixin
+from src.db.base import Base, TimestampMixin, UUIDMixin
+
+if TYPE_CHECKING:
+    import uuid
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -25,7 +37,7 @@ logger = structlog.get_logger(__name__)
 # ── Enums ────────────────────────────────────────────────────────────────────
 
 
-class CostCategory(str, enum.Enum):
+class CostCategory(enum.StrEnum):
     COMPUTE = "compute"
     DATABASE = "database"
     REDIS = "redis"
@@ -133,7 +145,7 @@ async def get_cost_summary(
     workspace_id: uuid.UUID | None = None,
 ) -> dict[str, Any]:
     """Total costs by category for a time period."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if not from_date:
         from_date = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     if not to_date:
@@ -178,7 +190,7 @@ async def get_cost_trend(
     category: CostCategory | None = None,
 ) -> list[dict[str, Any]]:
     """Daily cost trend for the last N days."""
-    from_date = datetime.now(timezone.utc) - timedelta(days=days)
+    from_date = datetime.now(UTC) - timedelta(days=days)
     bucket = func.date_trunc("day", CostEntry.period_start).label("day")
 
     query = (
@@ -231,7 +243,7 @@ async def check_budget_alerts(
     session: AsyncSession,
 ) -> list[dict[str, Any]]:
     """Evaluate all active budget alerts against current month spend."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
     alerts_result = await session.execute(

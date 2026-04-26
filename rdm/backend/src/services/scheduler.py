@@ -17,8 +17,8 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -26,13 +26,13 @@ import structlog
 logger = structlog.get_logger(__name__)
 
 
-class ScheduleStatus(str, Enum):
+class ScheduleStatus(StrEnum):
     ACTIVE = "active"
     PAUSED = "paused"
     EXPIRED = "expired"
 
 
-class TriggerType(str, Enum):
+class TriggerType(StrEnum):
     CRON = "cron"
     INTERVAL = "interval"
     WEBHOOK = "webhook"
@@ -57,7 +57,7 @@ class ScheduleConfig:
     max_retries: int = 3
     retry_delay_seconds: int = 60
     catch_up_missed: bool = True
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
 class SchedulerService:
@@ -178,7 +178,7 @@ class SchedulerService:
             raise ValueError(f"Schedule {schedule_id} not found")
 
         logger.info("scheduled_job_executing", schedule_id=schedule_id)
-        schedule.last_run_at = datetime.now(timezone.utc)
+        schedule.last_run_at = datetime.now(UTC)
         return {"status": "completed", "schedule_id": schedule_id}
 
     async def list_schedules(self, mapping_id: str | None = None) -> list[ScheduleConfig]:

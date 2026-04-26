@@ -178,8 +178,8 @@ Respond with a JSON object containing:
             elif "```" in text:
                 text = text.split("```")[1].split("```")[0].strip()
             return json.loads(text)
-        except json.JSONDecodeError:
-            raise ValueError(f"Failed to parse LLM response as JSON")
+        except json.JSONDecodeError as err:
+            raise ValueError("Failed to parse LLM response as JSON") from err
 
     def _map_with_rules(
         self,

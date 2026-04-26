@@ -9,18 +9,20 @@ Error codes: RDM-3300..RDM-3319
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from enum import Enum
-from typing import Any
+from datetime import UTC, datetime
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
 
-class ReconciliationStatus(str, Enum):
+class ReconciliationStatus(StrEnum):
     """Overall reconciliation status."""
 
     PASS = "pass"
@@ -331,7 +333,7 @@ class ReconciliationEngine:
         """
         report = ReconciliationReport(
             job_id=job_id,
-            generated_at=datetime.now(timezone.utc).isoformat(),
+            generated_at=datetime.now(UTC).isoformat(),
             tables=table_results,
             fk_checks=fk_checks or [],
             duration_seconds=duration_seconds,

@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import pytest
 
-
 # ── String Transform Tests ────────────────────────────────────────────────────
 
 
@@ -150,15 +149,17 @@ class TestDateTransforms:
         assert result is None
 
     def test_format_date(self):
-        from src.services.transformations.functions import apply_transform
         from datetime import datetime
+
+        from src.services.transformations.functions import apply_transform
         dt = datetime(2025, 6, 15, 10, 30, 0)
         result = apply_transform("format_date", dt, params={"format": "%d/%m/%Y"})
         assert result == "15/06/2025"
 
     def test_extract_year(self):
-        from src.services.transformations.functions import apply_transform
         from datetime import datetime
+
+        from src.services.transformations.functions import apply_transform
         dt = datetime(2025, 6, 15)
         result = apply_transform("extract_date_part", dt, params={"part": "year"})
         assert result == 2025

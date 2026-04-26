@@ -248,7 +248,7 @@ class DataCleaner:
         # Standardize phone numbers
         if self._is_phone_column(column):
             inconsistent = [v for v in str_vals if v and re.search(r"\d", v)]
-            if len(set(len(v) for v in inconsistent)) > 2:
+            if len({len(v) for v in inconsistent}) > 2:
                 ops.append(
                     CleaningOperation(
                         column=column,

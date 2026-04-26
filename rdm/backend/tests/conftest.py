@@ -13,13 +13,16 @@ from __future__ import annotations
 import asyncio
 import os
 import uuid
-from datetime import datetime, timezone
-from typing import AsyncGenerator, Generator
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator, Generator
 
 # Ensure test environment
 os.environ["RDM_ENV"] = "test"
@@ -158,4 +161,4 @@ def fixed_uuid() -> str:
 @pytest.fixture
 def fixed_timestamp() -> datetime:
     """A deterministic timestamp for snapshot testing."""
-    return datetime(2025, 6, 15, 12, 0, 0, tzinfo=timezone.utc)
+    return datetime(2025, 6, 15, 12, 0, 0, tzinfo=UTC)

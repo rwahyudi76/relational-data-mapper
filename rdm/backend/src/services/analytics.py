@@ -6,15 +6,18 @@ and time-series trend data for monitoring dashboards.
 
 from __future__ import annotations
 
-import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy import Float, Integer, String, case, cast, func, select, text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import case, func, select
 
-from src.models.job import Job, JobError, JobErrorSeverity, JobStatus
+from src.models.job import Job, JobError, JobStatus
+
+if TYPE_CHECKING:
+    import uuid
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -106,7 +109,7 @@ async def get_error_trend(
 ) -> list[dict[str, Any]]:
     """Return error count over time, bucketed by hour or day."""
     if not to_date:
-        to_date = datetime.now(timezone.utc)
+        to_date = datetime.now(UTC)
     if not from_date:
         from_date = to_date - timedelta(days=7)
 

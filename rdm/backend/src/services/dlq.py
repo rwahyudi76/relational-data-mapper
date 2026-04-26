@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import structlog
@@ -62,7 +62,7 @@ class DeadLetterQueue:
             "payload": payload or {},
             "max_retries_reached": max_retries_reached,
             "original_queue": original_queue,
-            "created_at": datetime.now(timezone.utc).isoformat(),
+            "created_at": datetime.now(UTC).isoformat(),
             "status": "pending",  # pending, replayed, discarded
         }
 
@@ -151,7 +151,7 @@ class DeadLetterQueue:
 
         # Update entry status
         entry["status"] = "replayed"
-        entry["replayed_at"] = datetime.now(timezone.utc).isoformat()
+        entry["replayed_at"] = datetime.now(UTC).isoformat()
         entry["replay_task_id"] = task.id
 
         redis = await get_redis()
@@ -189,7 +189,7 @@ class DeadLetterQueue:
             raise ValueError(f"DLQ entry {entry_id} not found")
 
         entry["status"] = "discarded"
-        entry["discarded_at"] = datetime.now(timezone.utc).isoformat()
+        entry["discarded_at"] = datetime.now(UTC).isoformat()
 
         redis = await get_redis()
         entry_key = f"{self._entry_prefix}:{entry_id}"

@@ -17,13 +17,15 @@ Usage:
 from __future__ import annotations
 
 import json
-import uuid
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
 from src.cache.redis import get_redis
+
+if TYPE_CHECKING:
+    import uuid
 
 logger = structlog.get_logger(__name__)
 
@@ -82,7 +84,7 @@ class CheckpointManager:
             "processed_rows": processed_rows,
             "failed_rows": failed_rows,
             "state": state or {},
-            "saved_at": datetime.now(timezone.utc).isoformat(),
+            "saved_at": datetime.now(UTC).isoformat(),
             "version": 1,
         }
 

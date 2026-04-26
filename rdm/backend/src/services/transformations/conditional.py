@@ -10,7 +10,7 @@ Supports:
 from __future__ import annotations
 
 import re
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -25,7 +25,7 @@ logger = structlog.get_logger(__name__)
 # Operators
 # ---------------------------------------------------------------------------
 
-class Operator(str, Enum):
+class Operator(StrEnum):
     EQ = "eq"
     NEQ = "neq"
     CONTAINS = "contains"
@@ -45,11 +45,11 @@ def _coerce_numeric(a: Any, b: Any) -> tuple[float, float]:
     """Attempt to coerce both values to float for numeric comparison."""
     try:
         return float(a), float(b)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError) as err:
         raise TransformationError(
             f"Cannot compare '{a}' and '{b}' numerically",
             detail={"a": repr(a), "b": repr(b)},
-        )
+        ) from err
 
 
 def evaluate_operator(field_value: Any, operator: Operator, condition_value: Any = None) -> bool:
@@ -105,7 +105,7 @@ class Condition(BaseModel):
         return evaluate_operator(field_value, self.operator, self.value)
 
 
-class LogicalOperator(str, Enum):
+class LogicalOperator(StrEnum):
     AND = "and"
     OR = "or"
 

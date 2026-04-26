@@ -8,14 +8,16 @@ Supports both JWT-authenticated users and API keys with scoped permissions.
 from __future__ import annotations
 
 import functools
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from fastapi import HTTPException, Request
+from fastapi import Request
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.errors.base import AuthorizationError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 logger = structlog.get_logger(__name__)
 
@@ -148,8 +150,8 @@ class PermissionChecker:
             raise AuthorizationError(message="API key required", code="RDM-1040")
 
         try:
-            from src.services.api_keys import api_key_service
             from src.db.session import AsyncSessionFactory
+            from src.services.api_keys import api_key_service
 
             async with AsyncSessionFactory() as db:
                 key_data = await api_key_service.validate_key(db, key=api_key)
@@ -207,8 +209,8 @@ class PermissionChecker:
         workspace_id: str,
     ) -> str | None:
         """Query the workspace_members table for the user's role."""
-        from src.models.workspace import WorkspaceMember
         from src.db.session import AsyncSessionFactory
+        from src.models.workspace import WorkspaceMember
 
         async with AsyncSessionFactory() as db:
             result = await db.execute(

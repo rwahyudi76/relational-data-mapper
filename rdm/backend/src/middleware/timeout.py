@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+from typing import TYPE_CHECKING
 
 import structlog
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
-from starlette.requests import Request
-from starlette.responses import Response
 
 from src.config import get_settings
 from src.errors.base import RequestTimeoutError
+
+if TYPE_CHECKING:
+    from starlette.requests import Request
+    from starlette.responses import Response
 
 logger = structlog.get_logger(__name__)
 
@@ -30,7 +33,7 @@ class TimeoutMiddleware(BaseHTTPMiddleware):
 
         try:
             return await asyncio.wait_for(call_next(request), timeout=timeout)
-        except asyncio.TimeoutError:
+        except TimeoutError as err:
             logger.error(
                 "request_timeout",
                 path=request.url.path,
@@ -40,4 +43,4 @@ class TimeoutMiddleware(BaseHTTPMiddleware):
             raise RequestTimeoutError(
                 f"Request timed out after {timeout}s",
                 detail={"timeout_seconds": timeout},
-            )
+            ) from err

@@ -11,22 +11,23 @@ Import:
 
 from __future__ import annotations
 
-import json
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
 from src.errors.base import ValidationError
-from src.models.connection import Connection, DatabaseType
 from src.services.ddl_generator import (
-    TableDefinition,
     ColumnDefinition,
     ForeignKeyDefinition,
-    generate_create_table,
+    TableDefinition,
     generate_column_comments,
+    generate_create_table,
 )
 from src.services.introspector import introspect_schema
+
+if TYPE_CHECKING:
+    from src.models.connection import Connection
 
 logger = structlog.get_logger(__name__)
 
@@ -58,7 +59,7 @@ async def export_schema_json(
     return {
         "format": "json",
         "version": "1.0",
-        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "exported_at": datetime.now(UTC).isoformat(),
         "database": schema["database"],
         "db_type": schema["db_type"],
         "tables": schema["tables"],
@@ -143,7 +144,7 @@ async def export_schema_sql(
     return {
         "format": "sql",
         "version": "1.0",
-        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "exported_at": datetime.now(UTC).isoformat(),
         "database": schema["database"],
         "db_type": schema["db_type"],
         "ddl": full_ddl,

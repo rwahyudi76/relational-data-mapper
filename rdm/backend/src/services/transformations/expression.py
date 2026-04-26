@@ -139,12 +139,10 @@ class ExpressionEvaluator:
         for node in ast.walk(tree):
             if isinstance(node, (ast.Import, ast.ImportFrom)):
                 errors.append("Import statements are not allowed")
-            elif isinstance(node, ast.Attribute):
-                # Allow row.field and math.func
-                if isinstance(node.value, ast.Name) and node.value.id not in (
-                    "row", "math", "$row"
-                ):
-                    errors.append(f"Attribute access on '{node.value.id}' is not allowed")
+            elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id not in (
+                "row", "math", "$row"
+            ):
+                errors.append(f"Attribute access on '{node.value.id}' is not allowed")
 
         self._ast = tree
         return errors
@@ -215,7 +213,7 @@ class ExpressionEvaluator:
             try:
                 return obj[key]
             except (KeyError, IndexError, TypeError) as exc:
-                raise TransformationError(f"Subscript error: {exc}")
+                raise TransformationError(f"Subscript error: {exc}") from exc
 
         if isinstance(node, ast.BinOp):
             left = self._eval_node(node.left, ns)
@@ -253,7 +251,7 @@ class ExpressionEvaluator:
 
         if isinstance(node, ast.Compare):
             left = self._eval_node(node.left, ns)
-            for comparator_op, comparator_node in zip(node.ops, node.comparators):
+            for comparator_op, comparator_node in zip(node.ops, node.comparators, strict=False):
                 right = self._eval_node(comparator_node, ns)
                 cmp_fn = _SAFE_COMPARATORS.get(type(comparator_op))
                 if cmp_fn is None:
@@ -288,7 +286,7 @@ class ExpressionEvaluator:
         if isinstance(node, ast.Dict):
             keys = [self._eval_node(k, ns) if k else None for k in node.keys]
             values = [self._eval_node(v, ns) for v in node.values]
-            return dict(zip(keys, values))
+            return dict(zip(keys, values, strict=False))
 
         if isinstance(node, ast.JoinedStr):
             # f-string support

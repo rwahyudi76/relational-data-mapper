@@ -20,7 +20,6 @@ from typing import Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine
 
 from src.errors.base import ValidationError
 from src.models.connection import Connection, DatabaseType

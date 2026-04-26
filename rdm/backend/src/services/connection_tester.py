@@ -7,18 +7,16 @@ and checks permissions.
 from __future__ import annotations
 
 import time
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
 import structlog
 
-from src.errors import NotFoundError
-
 logger = structlog.get_logger(__name__)
 
 
-class ConnectionType(str, Enum):
+class ConnectionType(StrEnum):
     GOOGLE_SHEETS = "google_sheets"
     DATABASE = "database"
     REST_API = "rest_api"
@@ -43,7 +41,7 @@ class DiagnosticResult:
         self.permissions = permissions or {}
         self.details = details or {}
         self.errors = errors or []
-        self.tested_at = datetime.now(timezone.utc)
+        self.tested_at = datetime.now(UTC)
 
     def to_dict(self) -> dict[str, Any]:
         return {

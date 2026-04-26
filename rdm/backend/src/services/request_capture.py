@@ -8,17 +8,20 @@ during incident investigation.
 from __future__ import annotations
 
 import re
-import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy import DateTime, Integer, String, Text, func, select, delete
+from sqlalchemy import DateTime, Integer, String, Text, delete, func, select
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.db.base import Base, UUIDMixin, TimestampMixin
+from src.db.base import Base, TimestampMixin, UUIDMixin
+
+if TYPE_CHECKING:
+    import uuid
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -125,7 +128,7 @@ async def capture_request(
     duration_ms: float | None = None,
 ) -> CapturedRequest:
     """Capture a failed request with PII masking applied."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     record = CapturedRequest(
         method=method,
@@ -167,7 +170,7 @@ async def list_captured_requests(
     page_size: int = 50,
 ) -> dict[str, Any]:
     """List captured requests, paginated and filtered."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     query = select(CapturedRequest).where(CapturedRequest.expires_at > now)
 
     if status_code:
@@ -207,7 +210,7 @@ async def get_captured_request(
 
 async def cleanup_expired(session: AsyncSession) -> int:
     """Delete captured requests past their retention date. Returns count deleted."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     result = await session.execute(
         delete(CapturedRequest).where(CapturedRequest.expires_at <= now)
     )

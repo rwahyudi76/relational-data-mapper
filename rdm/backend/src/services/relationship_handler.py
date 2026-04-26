@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -18,7 +18,7 @@ import structlog
 logger = structlog.get_logger(__name__)
 
 
-class CircularRefStrategy(str, Enum):
+class CircularRefStrategy(StrEnum):
     """How to handle circular FK references."""
 
     DEFERRED_CONSTRAINTS = "deferred_constraints"
@@ -398,15 +398,15 @@ class RelationshipHandler:
 
     def _detect_cycles(self, graph: RelationshipGraph) -> list[tuple[str, ...]]:
         """Detect cycles in the dependency graph using DFS."""
-        WHITE, GRAY, BLACK = 0, 1, 2
-        color: dict[str, int] = {t: WHITE for t in graph.tables}
-        parent: dict[str, str | None] = {t: None for t in graph.tables}
+        white, gray, black = 0, 1, 2
+        color: dict[str, int] = dict.fromkeys(graph.tables, white)
+        parent: dict[str, str | None] = dict.fromkeys(graph.tables)
         cycles: list[tuple[str, ...]] = []
 
         def dfs(u: str) -> None:
-            color[u] = GRAY
+            color[u] = gray
             for v in graph.adjacency.get(u, set()):
-                if color[v] == GRAY:
+                if color[v] == gray:
                     # Back edge → cycle
                     cycle = [v, u]
                     node = u
@@ -414,13 +414,13 @@ class RelationshipHandler:
                         node = parent[node]  # type: ignore[assignment]
                         cycle.append(node)
                     cycles.append(tuple(reversed(cycle)))
-                elif color[v] == WHITE:
+                elif color[v] == white:
                     parent[v] = u
                     dfs(v)
-            color[u] = BLACK
+            color[u] = black
 
         for table in graph.tables:
-            if color[table] == WHITE:
+            if color[table] == white:
                 dfs(table)
 
         return cycles

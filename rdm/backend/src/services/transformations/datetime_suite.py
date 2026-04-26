@@ -9,8 +9,9 @@ Provides:
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone, date
-from enum import Enum
+import contextlib
+from datetime import UTC, date, datetime, timedelta
+from enum import StrEnum
 from typing import Any
 from zoneinfo import ZoneInfo, available_timezones
 
@@ -43,25 +44,22 @@ def convert_timezone(
 
     try:
         source_tz = ZoneInfo(from_tz)
-    except (KeyError, ValueError):
+    except (KeyError, ValueError) as err:
         raise TransformationError(
             f"Unknown source timezone: '{from_tz}'",
             detail={"hint": "Use IANA timezone names, e.g. 'America/New_York'"},
-        )
+        ) from err
 
     try:
         target_tz = ZoneInfo(to_tz)
-    except (KeyError, ValueError):
+    except (KeyError, ValueError) as err:
         raise TransformationError(
             f"Unknown target timezone: '{to_tz}'",
             detail={"hint": "Use IANA timezone names, e.g. 'Asia/Tokyo'"},
-        )
+        ) from err
 
     # If dt is naive, assume it's in the source timezone
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=source_tz)
-    else:
-        dt = dt.astimezone(source_tz)
+    dt = dt.replace(tzinfo=source_tz) if dt.tzinfo is None else dt.astimezone(source_tz)
 
     return dt.astimezone(target_tz)
 
@@ -86,7 +84,7 @@ def datetime_to_epoch(value: Any, *, unit: str = "seconds", **_: Any) -> float |
     """
     dt = _ensure_datetime(value)
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
 
     epoch = dt.timestamp()
     if unit == "milliseconds":
@@ -112,7 +110,7 @@ def epoch_to_datetime(value: Any, *, unit: str = "seconds", tz: str = "UTC", **_
     try:
         target_tz = ZoneInfo(tz)
     except (KeyError, ValueError):
-        target_tz = timezone.utc
+        target_tz = UTC
 
     return datetime.fromtimestamp(ts, tz=target_tz)
 
@@ -177,10 +175,8 @@ def count_business_days(
     holiday_set: set[date] = set(_DEFAULT_HOLIDAYS)
     if holidays:
         for h in holidays:
-            try:
+            with contextlib.suppress(ValueError):
                 holiday_set.add(datetime.strptime(h, "%Y-%m-%d").date())
-            except ValueError:
-                pass
 
     count = 0
     current = start_dt
@@ -199,7 +195,7 @@ def count_business_days(
 # Locale-aware parsing
 # ---------------------------------------------------------------------------
 
-class DateLocale(str, Enum):
+class DateLocale(StrEnum):
     US = "us"      # MM/DD/YYYY
     EU = "eu"      # DD/MM/YYYY
     ISO = "iso"    # YYYY-MM-DD
@@ -251,11 +247,11 @@ def parse_date_locale(
     s = str(value).strip()
     try:
         loc = DateLocale(locale.lower())
-    except ValueError:
+    except ValueError as err:
         raise TransformationError(
             f"Unknown date locale: '{locale}'",
-            detail={"available": [l.value for l in DateLocale]},
-        )
+            detail={"available": [loc_item.value for loc_item in DateLocale]},
+        ) from err
 
     formats = _LOCALE_FORMATS.get(loc, [])
     for fmt in formats:

@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-import uuid
-
-from sqlalchemy import String, Text, Boolean
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Boolean, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.db.base import Base, UUIDMixin, TimestampMixin, SoftDeleteMixin
+from src.db.base import Base, SoftDeleteMixin, TimestampMixin, UUIDMixin
 
 
 class User(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
@@ -23,7 +20,7 @@ class User(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
     is_superuser: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     # Relationships
-    workspace_memberships: Mapped[list["WorkspaceMember"]] = relationship(  # type: ignore[name-defined]  # noqa: F821
+    workspace_memberships: Mapped[list[WorkspaceMember]] = relationship(  # type: ignore[name-defined]  # noqa: F821
         "WorkspaceMember", back_populates="user", lazy="selectin"
     )
 

@@ -19,13 +19,15 @@ from __future__ import annotations
 import uuid
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.errors.base import ValidationError
 from src.models.job import Job, JobStatus, JobType
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -107,7 +109,7 @@ class JobDAG:
             self._adjacency[dep].discard(name)
         self._adjacency.pop(name, None)
         # Remove as dependency from others
-        for other_name, other_node in self._nodes.items():
+        for _other_name, other_node in self._nodes.items():
             if name in other_node.depends_on:
                 other_node.depends_on.remove(name)
 
@@ -128,11 +130,7 @@ class JobDAG:
             rec_stack.discard(node_name)
             return False
 
-        for name in self._nodes:
-            if name not in visited:
-                if _dfs(name):
-                    return True
-        return False
+        return any(name not in visited and _dfs(name) for name in self._nodes)
 
     def get_execution_plan(self) -> DAGExecutionPlan:
         """Compute the execution plan (topological levels).
@@ -148,7 +146,7 @@ class JobDAG:
             )
 
         # Kahn's algorithm
-        in_degree: dict[str, int] = {name: 0 for name in self._nodes}
+        in_degree: dict[str, int] = dict.fromkeys(self._nodes, 0)
         for name, node in self._nodes.items():
             for dep in node.depends_on:
                 if dep in in_degree:

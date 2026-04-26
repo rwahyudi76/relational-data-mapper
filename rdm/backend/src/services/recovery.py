@@ -9,19 +9,20 @@ Capabilities:
 
 from __future__ import annotations
 
-import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy import DateTime, String, Text, func, select, update
-from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import String, Text, select
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.cache.redis import get_redis
-from src.db.base import Base, UUIDMixin, TimestampMixin
+from src.db.base import Base, TimestampMixin, UUIDMixin
 from src.models.job import Job, JobStatus
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -66,7 +67,7 @@ async def recover_stuck_jobs(
     - Status is RUNNING
     - updated_at is older than timeout_minutes
     """
-    cutoff = datetime.now(timezone.utc) - timedelta(minutes=timeout_minutes)
+    cutoff = datetime.now(UTC) - timedelta(minutes=timeout_minutes)
 
     query = select(Job).where(
         Job.status == JobStatus.RUNNING,
@@ -84,7 +85,7 @@ async def recover_stuck_jobs(
                 f"Auto-recovered: job stuck for >{timeout_minutes} minutes. "
                 f"Last update: {job.updated_at.isoformat() if job.updated_at else 'unknown'}"
             )
-            job.completed_at = datetime.now(timezone.utc)
+            job.completed_at = datetime.now(UTC)
 
             # Record recovery event
             event = RecoveryEvent(
@@ -236,7 +237,7 @@ async def recover_orphaned_queued_jobs(
     timeout_minutes: int = 60,
 ) -> list[dict[str, Any]]:
     """Recover jobs stuck in QUEUED state (Celery never picked them up)."""
-    cutoff = datetime.now(timezone.utc) - timedelta(minutes=timeout_minutes)
+    cutoff = datetime.now(UTC) - timedelta(minutes=timeout_minutes)
 
     query = select(Job).where(
         Job.status == JobStatus.QUEUED,

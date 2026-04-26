@@ -18,16 +18,17 @@ from __future__ import annotations
 
 import csv
 import io
-import json
-import uuid
-from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.job import Job, JobError, JobRow
+
+if TYPE_CHECKING:
+    import uuid
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -131,12 +132,12 @@ class ResultExporter:
         """
         try:
             from openpyxl import Workbook
-            from openpyxl.styles import Font, PatternFill
-        except ImportError:
+            from openpyxl.styles import Font
+        except ImportError as err:
             raise RuntimeError(
                 "openpyxl is required for Excel export. "
                 "Install with: pip install openpyxl"
-            )
+            ) from err
 
         job = await self._ensure_job()
         wb = Workbook()

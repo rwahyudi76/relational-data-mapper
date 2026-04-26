@@ -9,13 +9,15 @@ Error codes: RDM-3240..RDM-3259
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.services.relationship_handler import ForeignKeyRelation
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from src.services.relationship_handler import ForeignKeyRelation
 
 logger = structlog.get_logger(__name__)
 
@@ -96,7 +98,7 @@ class JunctionHandler:
 
             table_def = tables.get(table_name, {})
             columns = table_def.get("columns", {})
-            total_cols = len(columns)
+            len(columns)
 
             # Non-FK, non-PK, non-timestamp columns
             fk_col_names = {fk.source_column for fk in table_fks}

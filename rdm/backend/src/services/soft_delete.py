@@ -9,8 +9,8 @@ Error codes: RDM-3260..RDM-3279
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from enum import Enum
+from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -18,7 +18,7 @@ import structlog
 logger = structlog.get_logger(__name__)
 
 
-class SoftDeletePattern(str, Enum):
+class SoftDeletePattern(StrEnum):
     """Recognized soft-delete column patterns."""
 
     DELETED_AT = "deleted_at"       # NULL = active, timestamp = deleted
@@ -27,7 +27,7 @@ class SoftDeletePattern(str, Enum):
     STATUS = "status"               # 'active' vs 'deleted'/'archived'
 
 
-class SoftDeleteBehavior(str, Enum):
+class SoftDeleteBehavior(StrEnum):
     """How to handle soft-deleted rows during import."""
 
     SKIP_DELETED = "skip_deleted"             # Ignore deleted rows in dedup

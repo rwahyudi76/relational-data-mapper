@@ -9,18 +9,18 @@ from __future__ import annotations
 import base64
 import hashlib
 import secrets
-from datetime import datetime, timedelta, timezone
-from typing import Any
-from uuid import UUID
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 import httpx
 import structlog
 from cryptography.fernet import Fernet
-from sqlalchemy import select, update
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import get_settings
 from src.errors import AuthenticationError, ConnectionError, ExternalServiceError
+
+if TYPE_CHECKING:
+    from uuid import UUID
 
 logger = structlog.get_logger(__name__)
 
@@ -103,7 +103,7 @@ class GoogleOAuthService:
             "include_granted_scopes": "true",
         }
 
-        query_string = "&".join(f"{k}={httpx.QueryParams({k: v})}" for k, v in params.items())
+        "&".join(f"{k}={httpx.QueryParams({k: v})}" for k, v in params.items())
         # Build URL properly
         auth_url = f"{GOOGLE_AUTH_URL}?{httpx.QueryParams(params)}"
 
@@ -164,7 +164,7 @@ class GoogleOAuthService:
                 else {}
             )
 
-        expires_at = datetime.now(timezone.utc) + timedelta(
+        expires_at = datetime.now(UTC) + timedelta(
             seconds=tokens.get("expires_in", 3600)
         )
 
@@ -218,7 +218,7 @@ class GoogleOAuthService:
 
             tokens = response.json()
 
-        expires_at = datetime.now(timezone.utc) + timedelta(
+        expires_at = datetime.now(UTC) + timedelta(
             seconds=tokens.get("expires_in", 3600)
         )
 
@@ -259,7 +259,7 @@ class GoogleOAuthService:
         if (
             encrypted_access_token
             and token_expires_at
-            and token_expires_at > datetime.now(timezone.utc) + timedelta(minutes=5)
+            and token_expires_at > datetime.now(UTC) + timedelta(minutes=5)
         ):
             return decrypt_token(encrypted_access_token)
 

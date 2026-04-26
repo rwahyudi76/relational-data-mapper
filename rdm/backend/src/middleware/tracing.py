@@ -10,15 +10,17 @@ falls back to no-op spans.
 from __future__ import annotations
 
 import time
-import uuid
+from typing import TYPE_CHECKING
 
 import structlog
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
-from starlette.requests import Request
-from starlette.responses import Response
 
 from src.middleware.correlation import get_correlation_id
 from src.services.otel import get_tracer
+
+if TYPE_CHECKING:
+    from starlette.requests import Request
+    from starlette.responses import Response
 
 logger = structlog.get_logger(__name__)
 

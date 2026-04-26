@@ -4,17 +4,19 @@ from __future__ import annotations
 
 import asyncio
 from logging.config import fileConfig
+from typing import TYPE_CHECKING
 
-from alembic import context
 from sqlalchemy import pool
-from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
-
-from src.config import get_settings
-from src.db.base import Base
 
 # Import all models so their tables are registered on Base.metadata
 import src.models  # noqa: F401
+from alembic import context
+from src.config import get_settings
+from src.db.base import Base
+
+if TYPE_CHECKING:
+    from sqlalchemy.engine import Connection
 
 config = context.config
 settings = get_settings()

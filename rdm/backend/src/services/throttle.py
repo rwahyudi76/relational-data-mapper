@@ -18,7 +18,7 @@ from __future__ import annotations
 import asyncio
 import time
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -26,7 +26,7 @@ import structlog
 logger = structlog.get_logger(__name__)
 
 
-class ThrottleProfile(str, Enum):
+class ThrottleProfile(StrEnum):
     GENTLE = "gentle"
     MODERATE = "moderate"
     AGGRESSIVE = "aggressive"

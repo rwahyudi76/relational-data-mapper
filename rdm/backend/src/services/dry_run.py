@@ -12,17 +12,19 @@ Usage:
 from __future__ import annotations
 
 import time
-import uuid
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.models.mapping import Mapping
-from src.models.transformation import TransformationRule
-from src.services.execution_engine import ExecutionConfig, ExecutionEngine, RowError
+from src.services.execution_engine import ExecutionConfig
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from src.models.mapping import Mapping
+    from src.models.transformation import TransformationRule
 
 logger = structlog.get_logger(__name__)
 
@@ -249,9 +251,9 @@ class DryRunEngine:
                         )
                         await self._session.execute(stmt, mapped)
                         # Rollback the savepoint — we don't want actual changes
-                        raise _DryRunRollback()
+                        raise _DryRunRollbackError()
 
-                except _DryRunRollback:
+                except _DryRunRollbackError:
                     pass  # Expected — we intentionally rolled back
                 except Exception as exc:
                     violation = self._parse_constraint_violation(exc, idx, mapped)
@@ -328,5 +330,5 @@ class DryRunEngine:
         return match.group(1) if match else None
 
 
-class _DryRunRollback(Exception):
+class _DryRunRollbackError(Exception):
     """Internal exception to trigger savepoint rollback during dry run."""

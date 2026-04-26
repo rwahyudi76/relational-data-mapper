@@ -7,7 +7,7 @@ Run with:
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from collections.abc import AsyncGenerator
+from typing import TYPE_CHECKING
 
 import structlog
 from fastapi import FastAPI
@@ -22,6 +22,9 @@ from src.middleware.logging import configure_structlog
 from src.routes import api_v1_router
 from src.routes.health import router as health_router
 from src.ws.routes import router as ws_router
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator
 
 logger = structlog.get_logger(__name__)
 

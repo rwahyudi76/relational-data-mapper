@@ -7,15 +7,18 @@ and stream results in batches.
 from __future__ import annotations
 
 import asyncio
-from typing import Any, AsyncGenerator
+from typing import TYPE_CHECKING, Any
 from urllib.parse import quote_plus
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 
 from src.errors import ConnectionError, ValidationError
 from src.services.google_auth import decrypt_token
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator
 
 logger = structlog.get_logger(__name__)
 
@@ -214,11 +217,11 @@ class DatabaseSourceConnector:
                     "row_count": len(rows),
                 }
 
-        except asyncio.TimeoutError:
+        except TimeoutError as err:
             raise ConnectionError(
                 message=f"Query timed out after {QUERY_TIMEOUT_SECONDS}s",
                 error_code="RDM-2030",
-            )
+            ) from err
         except Exception as exc:
             raise ConnectionError(
                 message=f"Query execution failed: {exc}",

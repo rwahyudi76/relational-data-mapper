@@ -6,8 +6,6 @@ progress tracking, and dedup behavior during execution.
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
-
 import pytest
 
 
@@ -16,7 +14,6 @@ class TestExecutionEngineInit:
 
     def test_engine_requires_mapping(self):
         """Engine should not initialize without a valid mapping."""
-        from src.services.execution_engine import ExecutionEngine
         # TODO: Test with None mapping raises ValidationError
 
     def test_engine_default_batch_size(self):

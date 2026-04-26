@@ -13,21 +13,24 @@ Endpoints:
 
 from __future__ import annotations
 
-import uuid
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import ORJSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.session import get_session
 from src.errors.base import JobNotFoundError, ValidationError
 from src.models.job import Job, JobError, JobStatus, JobType
 from src.utils.pagination import OffsetParams, paginate_offset
+
+if TYPE_CHECKING:
+    import uuid
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -148,12 +151,12 @@ async def create_job(
     # Validate job type
     try:
         job_type = JobType(body.job_type)
-    except ValueError:
+    except ValueError as err:
         raise ValidationError(
             f"Invalid job_type: {body.job_type}. "
             f"Must be one of: {[t.value for t in JobType]}",
             code="RDM-4010",
-        )
+        ) from err
 
     # Create job record
     job = Job(
@@ -202,11 +205,11 @@ async def list_jobs(
         try:
             job_status = JobStatus(status)
             query = query.where(Job.status == job_status)
-        except ValueError:
+        except ValueError as err:
             raise ValidationError(
                 f"Invalid status filter: {status}",
                 code="RDM-4011",
-            )
+            ) from err
 
     params = OffsetParams(page=page, page_size=page_size)
     page_result = await paginate_offset(session, query, params)
@@ -265,7 +268,7 @@ async def cancel_job(
         celery_app.control.revoke(job.celery_task_id, terminate=True)
 
     job.status = JobStatus.CANCELLED
-    job.completed_at = datetime.now(timezone.utc)
+    job.completed_at = datetime.now(UTC)
     await session.flush()
 
     logger.info("job_cancelled", job_id=str(job_id))

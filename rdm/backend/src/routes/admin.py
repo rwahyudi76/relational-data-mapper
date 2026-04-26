@@ -17,21 +17,27 @@
 
 from __future__ import annotations
 
-import uuid
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.session import get_session
-from src.services import system_health
-from src.services import recovery
-from src.services import memory_profiler
-from src.services import storage_tiering
-from src.services import request_capture
+from src.services import (
+    error_classifier,
+    memory_profiler,
+    recovery,
+    request_capture,
+    storage_tiering,
+    system_health,
+)
 from src.services import metrics as metrics_svc
-from src.services import error_classifier
+
+if TYPE_CHECKING:
+    import uuid
+    from datetime import datetime
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 

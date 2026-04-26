@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 import re
 import time
-from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -307,10 +306,7 @@ Generate CREATE TABLE DDL for each table.
         int_count = sum(1 for v in non_null if self._is_int(v))
         if int_count / max(len(non_null), 1) >= self._INT_RATIO_THRESHOLD:
             max_val = max((int(v) for v in non_null if self._is_int(v)), default=0)
-            if max_val > 2_147_483_647:
-                dtype = "BIGINT"
-            else:
-                dtype = "INTEGER"
+            dtype = "BIGINT" if max_val > 2147483647 else "INTEGER"
             return ColumnDefinition(
                 name=name, data_type=dtype, nullable=nullable, primary_key=is_pk
             )

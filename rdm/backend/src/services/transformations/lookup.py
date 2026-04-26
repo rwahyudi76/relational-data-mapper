@@ -9,18 +9,17 @@ Supports:
 from __future__ import annotations
 
 import time
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 import structlog
-from pydantic import BaseModel, Field
 
 from src.errors import TransformationError
 
 logger = structlog.get_logger(__name__)
 
 
-class MissStrategy(str, Enum):
+class MissStrategy(StrEnum):
     NULL = "null"
     DEFAULT = "default"
     ERROR = "error"

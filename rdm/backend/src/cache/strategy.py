@@ -12,12 +12,14 @@ from __future__ import annotations
 import functools
 import hashlib
 import json
-from collections.abc import Callable
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 import structlog
 
 from src.cache.redis import get_redis
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 logger = structlog.get_logger(__name__)
 
@@ -44,7 +46,7 @@ def cache_key_hash(*parts: str, **kwargs: Any) -> str:
     base = cache_key(*parts)
     if kwargs:
         param_str = json.dumps(kwargs, sort_keys=True, default=str)
-        param_hash = hashlib.md5(param_str.encode()).hexdigest()[:12]
+        param_hash = hashlib.md5(param_str.encode(), usedforsecurity=False).hexdigest()[:12]
         return f"{base}:{param_hash}"
     return base
 

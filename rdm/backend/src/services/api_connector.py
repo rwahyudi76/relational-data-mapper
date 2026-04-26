@@ -7,13 +7,13 @@ pagination handling, and JSON path data extraction.
 from __future__ import annotations
 
 import time
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 import httpx
 import structlog
 
-from src.errors import ConnectionError, ExternalServiceError, ValidationError
+from src.errors import ExternalServiceError, ValidationError
 from src.services.circuit_breaker import circuit_breaker_registry
 
 logger = structlog.get_logger(__name__)
@@ -22,7 +22,7 @@ DEFAULT_TIMEOUT = 30.0
 MAX_PAGES = 100  # Safety limit
 
 
-class AuthMethod(str, Enum):
+class AuthMethod(StrEnum):
     NONE = "none"
     BEARER = "bearer"
     API_KEY_HEADER = "api_key_header"
@@ -30,7 +30,7 @@ class AuthMethod(str, Enum):
     BASIC = "basic"
 
 
-class PaginationType(str, Enum):
+class PaginationType(StrEnum):
     NONE = "none"
     OFFSET = "offset"          # ?offset=0&limit=100
     CURSOR = "cursor"          # ?cursor=abc123

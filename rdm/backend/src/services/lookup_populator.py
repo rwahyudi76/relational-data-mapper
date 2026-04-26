@@ -10,13 +10,15 @@ Error codes: RDM-3160..RDM-3179
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.services.relationship_handler import ForeignKeyRelation
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from src.services.relationship_handler import ForeignKeyRelation
 
 logger = structlog.get_logger(__name__)
 
@@ -212,7 +214,7 @@ class LookupPopulator:
                 params.update(extra_columns)
 
             col_list = ", ".join(params.keys())
-            placeholders = ", ".join(f":{k}" for k in params.keys())
+            placeholders = ", ".join(f":{k}" for k in params)
 
             if dialect == "postgresql":
                 sql = (

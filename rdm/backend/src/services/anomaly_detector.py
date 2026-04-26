@@ -20,8 +20,8 @@ import math
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -29,7 +29,7 @@ import structlog
 logger = structlog.get_logger(__name__)
 
 
-class AnomalyType(str, Enum):
+class AnomalyType(StrEnum):
     NULL_SPIKE = "null_spike"
     VALUE_OUTLIER = "value_outlier"
     DISTRIBUTION_SHIFT = "distribution_shift"
@@ -38,7 +38,7 @@ class AnomalyType(str, Enum):
     SCHEMA_DRIFT = "schema_drift"
 
 
-class Severity(str, Enum):
+class Severity(StrEnum):
     INFO = "info"
     WARNING = "warning"
     CRITICAL = "critical"
@@ -56,7 +56,7 @@ class AnomalyAlert:
     expected_value: str = ""
     actual_value: str = ""
     row_index: int | None = None
-    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
 @dataclass

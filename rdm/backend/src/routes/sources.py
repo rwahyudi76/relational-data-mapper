@@ -15,27 +15,28 @@ Endpoints:
 
 from __future__ import annotations
 
-from typing import Any
-from uuid import UUID
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
-from src.services.file_security import validate_upload
-from src.services.file_parser import parse_csv, parse_xlsx
-from src.services.json_parser import parse_json
-from src.services.xml_parser import parse_xml
-from src.services.db_source import db_source_connector
 from src.services.api_connector import (
     APISourceConfig,
-    APISourceConnector,
     AuthMethod,
     PaginationType,
     api_source_connector,
 )
+from src.services.db_source import db_source_connector
+from src.services.file_parser import parse_csv, parse_xlsx
+from src.services.file_security import validate_upload
+from src.services.json_parser import parse_json
 from src.services.source_cache import source_cache
 from src.services.staleness_detector import staleness_detector
+from src.services.xml_parser import parse_xml
+
+if TYPE_CHECKING:
+    from uuid import UUID
 
 logger = structlog.get_logger(__name__)
 

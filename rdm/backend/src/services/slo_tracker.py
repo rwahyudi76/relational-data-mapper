@@ -7,18 +7,21 @@ burn rates, and compliance windows.
 from __future__ import annotations
 
 import enum
-import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy import Boolean, DateTime, Enum, Float, Integer, String, Text, func, select
+from sqlalchemy import Boolean, Enum, Float, Integer, String, Text, func, select
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.db.base import Base, UUIDMixin, TimestampMixin
+from src.db.base import Base, TimestampMixin, UUIDMixin
 from src.models.job import Job, JobStatus
+
+if TYPE_CHECKING:
+    import uuid
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -26,7 +29,7 @@ logger = structlog.get_logger(__name__)
 # ── Enums ────────────────────────────────────────────────────────────────────
 
 
-class SLOMetric(str, enum.Enum):
+class SLOMetric(enum.StrEnum):
     SUCCESS_RATE = "success_rate"  # Percentage of successful jobs
     LATENCY_P50 = "latency_p50"
     LATENCY_P95 = "latency_p95"
@@ -35,7 +38,7 @@ class SLOMetric(str, enum.Enum):
     AVAILABILITY = "availability"
 
 
-class SLOWindow(str, enum.Enum):
+class SLOWindow(enum.StrEnum):
     ROLLING_1H = "1h"
     ROLLING_24H = "24h"
     ROLLING_7D = "7d"
@@ -178,7 +181,7 @@ async def measure_slo(
     slo: SLODefinition,
 ) -> dict[str, Any]:
     """Measure current SLO value against its target."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     window_start = now - _window_to_timedelta(slo.window)
 
     if slo.metric == SLOMetric.SUCCESS_RATE:

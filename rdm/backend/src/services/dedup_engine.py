@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -18,7 +18,7 @@ import structlog
 logger = structlog.get_logger(__name__)
 
 
-class DedupStrategy(str, Enum):
+class DedupStrategy(StrEnum):
     """How to handle duplicates during import."""
 
     INSERT_SKIP = "insert_skip"  # Skip if exists
@@ -194,10 +194,7 @@ class DedupEngine:
         # Sample duplicates for reporting
         for key_vals, group in list(dup_groups.items())[:5]:
             report.sample_duplicates.append({
-                "key_values": {
-                    col: val
-                    for col, val in zip(unique_key.columns, key_vals)
-                },
+                "key_values": dict(zip(unique_key.columns, key_vals, strict=False)),
                 "duplicate_count": group.count,
                 "row_indices": group.row_indices,
             })
@@ -233,7 +230,7 @@ class DedupEngine:
         groups = self.detect_duplicates(rows, unique_key)
         result: list[dict[str, Any]] = []
 
-        for key_vals, group in groups.items():
+        for _key_vals, group in groups.items():
             if not group.is_duplicate:
                 result.append(group.rows[0])
                 continue

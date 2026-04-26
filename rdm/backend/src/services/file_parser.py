@@ -16,7 +16,7 @@ from openpyxl import load_workbook
 
 from src.config import get_settings
 from src.errors import ValidationError
-from src.services.type_detector import detect_all_columns, column_type_result_to_dict
+from src.services.type_detector import column_type_result_to_dict, detect_all_columns
 
 logger = structlog.get_logger(__name__)
 

@@ -8,17 +8,20 @@ from __future__ import annotations
 
 import asyncio
 import time
-from enum import Enum
-from typing import Any, Callable
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
 from src.errors import ExternalServiceError
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
 logger = structlog.get_logger(__name__)
 
 
-class CircuitState(str, Enum):
+class CircuitState(StrEnum):
     CLOSED = "closed"        # Normal operation — requests flow through
     OPEN = "open"            # Failures exceeded threshold — requests blocked
     HALF_OPEN = "half_open"  # Recovery test — limited requests allowed
@@ -118,7 +121,7 @@ class CircuitBreaker:
             result = await func(*args, **kwargs)
             await self._on_success()
             return result
-        except Exception as exc:
+        except Exception:
             await self._on_failure()
             raise
 

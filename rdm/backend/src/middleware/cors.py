@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+from typing import TYPE_CHECKING
+
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.config import get_settings
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
 
 
 def setup_cors(app: FastAPI) -> None:

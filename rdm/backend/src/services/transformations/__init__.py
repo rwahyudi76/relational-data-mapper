@@ -120,7 +120,7 @@ class TransformEngine:
         pipeline = TransformPipeline.model_validate(pipeline_config)
         if source_column:
             pipeline.source_column = source_column
-        value = row.get(pipeline.source_column or source_column, None)
+        value = row.get(pipeline.source_column or source_column)
         result = pipeline.execute(value, row, index=index, total_rows=total_rows)
         return result.output_value
 
@@ -183,7 +183,7 @@ class TransformEngine:
         rows: list[dict[str, Any]],
     ) -> dict[str, Any]:
         """Validate a batch of rows against rules."""
-        from src.services.transformations.validation import ValidationRuleSet, ValidationRule
+        from src.services.transformations.validation import ValidationRule, ValidationRuleSet
 
         rules = [ValidationRule.model_validate(r) for r in rules_config]
         rule_set = ValidationRuleSet(rules=rules)

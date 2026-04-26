@@ -6,8 +6,6 @@ discovery, and multi-database support (PostgreSQL, MySQL, SQLite).
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
-
 import pytest
 
 

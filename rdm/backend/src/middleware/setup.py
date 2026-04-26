@@ -6,23 +6,27 @@ Order matters: correlation ID must be outermost so every layer can use it.
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+from typing import TYPE_CHECKING
+
 from starlette.middleware.gzip import GZipMiddleware
 
 from src.config import get_settings
-from src.middleware.cors import setup_cors
-from src.middleware.correlation import CorrelationIdMiddleware
-from src.middleware.logging import StructuredLoggingMiddleware
-from src.middleware.rate_limit import RateLimitMiddleware
-from src.middleware.security_headers import SecurityHeadersMiddleware
-from src.middleware.request_size import RequestSizeLimitMiddleware
-from src.middleware.timeout import TimeoutMiddleware
-from src.middleware.idempotency import IdempotencyMiddleware
-from src.middleware.sanitization import InputSanitizationMiddleware
-from src.middleware.n_plus_one import NPlus1DetectionMiddleware
 from src.middleware.audit_log import AuditLogMiddleware
-from src.middleware.tracing import TracingMiddleware
+from src.middleware.correlation import CorrelationIdMiddleware
+from src.middleware.cors import setup_cors
+from src.middleware.idempotency import IdempotencyMiddleware
 from src.middleware.jwt import JWTAuthMiddleware
+from src.middleware.logging import StructuredLoggingMiddleware
+from src.middleware.n_plus_one import NPlus1DetectionMiddleware
+from src.middleware.rate_limit import RateLimitMiddleware
+from src.middleware.request_size import RequestSizeLimitMiddleware
+from src.middleware.sanitization import InputSanitizationMiddleware
+from src.middleware.security_headers import SecurityHeadersMiddleware
+from src.middleware.timeout import TimeoutMiddleware
+from src.middleware.tracing import TracingMiddleware
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
 
 
 def setup_middleware(app: FastAPI) -> None:

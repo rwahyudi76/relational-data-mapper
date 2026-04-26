@@ -13,13 +13,14 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
-from src.models.mapping import Mapping
-from src.models.transformation import TransformationRule
+if TYPE_CHECKING:
+    from src.models.mapping import Mapping
+    from src.models.transformation import TransformationRule
 
 logger = structlog.get_logger(__name__)
 
@@ -27,7 +28,7 @@ logger = structlog.get_logger(__name__)
 # ── Enums & Data Classes ──────────────────────────────────────────────────
 
 
-class CellStatus(str, Enum):
+class CellStatus(StrEnum):
     """Status of a single cell after transformation."""
 
     UNCHANGED = "unchanged"

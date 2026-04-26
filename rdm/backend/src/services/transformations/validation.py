@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -24,12 +24,12 @@ from src.errors import TransformationError, ValidationError
 logger = structlog.get_logger(__name__)
 
 
-class Severity(str, Enum):
+class Severity(StrEnum):
     WARN = "warn"
     BLOCK = "block"
 
 
-class ValidationRuleType(str, Enum):
+class ValidationRuleType(StrEnum):
     REQUIRED = "required"
     TYPE = "type"
     RANGE = "range"
@@ -126,10 +126,10 @@ class ValidationRule(BaseModel):
                 _parse_date(value)
             elif expected == "string":
                 str(value)
-        except (ValueError, TypeError, TransformationError):
+        except (ValueError, TypeError, TransformationError) as err:
             raise ValidationError(
                 f"Field '{self.field}' expected type '{expected}', got '{type(value).__name__}'"
-            )
+            ) from err
 
     def _check_range(self, value: Any) -> None:
         if value is None:
@@ -144,10 +144,10 @@ class ValidationRule(BaseModel):
         if min_val is not None or max_val is not None:
             try:
                 num = float(value)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError) as err:
                 raise ValidationError(
                     f"Field '{self.field}' must be numeric for range check"
-                )
+                ) from err
             if min_val is not None and num < float(min_val):
                 raise ValidationError(
                     f"Field '{self.field}' value {num} is below minimum {min_val}"

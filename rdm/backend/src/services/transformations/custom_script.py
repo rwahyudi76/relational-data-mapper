@@ -16,7 +16,7 @@ import ast
 import json
 import math
 import re
-from datetime import datetime, timedelta, timezone, date
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
 
@@ -200,7 +200,7 @@ def execute_script(
     # Compile and execute
     try:
         code = compile(script, "<custom_script>", "exec")
-        exec(code, {"__builtins__": {}}, namespace)  # noqa: S102 — intentionally sandboxed
+        exec(code, {"__builtins__": {}}, namespace)  # nosec B102  # noqa: S102 — intentionally sandboxed
     except TransformationError:
         raise
     except Exception as exc:

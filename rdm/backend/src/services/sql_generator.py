@@ -14,13 +14,13 @@ from __future__ import annotations
 import time
 import uuid
 from dataclasses import dataclass, field
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.models.mapping import Mapping
+if TYPE_CHECKING:
+    from src.models.mapping import Mapping
 
 logger = structlog.get_logger(__name__)
 
@@ -28,13 +28,13 @@ logger = structlog.get_logger(__name__)
 # ── Enums & Data Classes ──────────────────────────────────────────────────
 
 
-class StatementType(str, Enum):
+class StatementType(StrEnum):
     INSERT = "INSERT"
     UPDATE = "UPDATE"
     UPSERT = "UPSERT"
 
 
-class SQLDialect(str, Enum):
+class SQLDialect(StrEnum):
     POSTGRESQL = "postgresql"
     MYSQL = "mysql"
 

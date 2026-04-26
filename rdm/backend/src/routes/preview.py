@@ -15,14 +15,12 @@ Endpoints:
 
 from __future__ import annotations
 
-import uuid
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.session import get_session
 from src.models.mapping import Mapping
@@ -37,6 +35,11 @@ from src.services.sampler import DataSampler, SamplingMode
 from src.services.schema_validator import SchemaValidator
 from src.services.sql_generator import SQLDialect, SQLPreviewGenerator, StatementType
 from src.services.time_estimator import TimeEstimator
+
+if TYPE_CHECKING:
+    import uuid
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/mappings", tags=["preview"])
@@ -153,15 +156,15 @@ async def preview_sql(
 
     try:
         dialect = SQLDialect(body.dialect)
-    except ValueError:
-        raise HTTPException(status_code=400, detail=f"Invalid dialect: {body.dialect}")
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=f"Invalid dialect: {body.dialect}") from err
 
     try:
         stmt_type = StatementType(body.statement_type.upper())
-    except ValueError:
+    except ValueError as err:
         raise HTTPException(
             status_code=400, detail=f"Invalid statement_type: {body.statement_type}"
-        )
+        ) from err
 
     generator = SQLPreviewGenerator(
         mapping,
@@ -240,8 +243,8 @@ async def rollback_plan(
 
     try:
         dialect = SQLDialect(body.dialect)
-    except ValueError:
-        raise HTTPException(status_code=400, detail=f"Invalid dialect: {body.dialect}")
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=f"Invalid dialect: {body.dialect}") from err
 
     generator = RollbackPlanGenerator(
         mapping,
@@ -306,12 +309,12 @@ async def sample_data(
 
     try:
         mode = SamplingMode(body.mode)
-    except ValueError:
+    except ValueError as err:
         raise HTTPException(
             status_code=400,
             detail=f"Invalid sampling mode: {body.mode}. "
             f"Allowed: {[m.value for m in SamplingMode]}",
-        )
+        ) from err
 
     sampler = DataSampler(
         body.source_data,
