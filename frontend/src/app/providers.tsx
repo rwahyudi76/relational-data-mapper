@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { ToastProvider } from '@/components/Notifications/ToastProvider';
 import { ErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
+import { installReqTrace } from '@/lib/reqtrace';
 
 interface ProvidersProps {
   children: ReactNode;
@@ -13,6 +14,9 @@ interface ProvidersProps {
 }
 
 export function Providers({ children, locale, messages }: ProvidersProps) {
+  // reqtrace: per-page API call tracing + N+1 detection
+  useEffect(() => { installReqTrace(); }, []);
+
   const [queryClient] = useState(
     () =>
       new QueryClient({

@@ -15,6 +15,7 @@ from fastapi.responses import ORJSONResponse
 
 from src.cache.redis import close_redis, init_redis
 from src.config import get_settings
+from src.reqtrace import ReqTraceMiddleware
 from src.db.session import async_engine
 from src.errors import register_error_handlers
 from src.middleware import setup_middleware
@@ -83,6 +84,9 @@ def create_app() -> FastAPI:
         default_response_class=ORJSONResponse,
         lifespan=lifespan,
     )
+
+    # reqtrace: per-request tracing + N+1 detection
+    app.add_middleware(ReqTraceMiddleware)
 
     # Register error handlers
     register_error_handlers(app)
