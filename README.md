@@ -87,6 +87,26 @@ rdm/
     └── src/               # Next.js app with ReactFlow canvas
 ```
 
+---
+
+## Bahasa Indonesia
+
+### Tentang Proyek
+
+RDM adalah platform visual untuk memetakan data dari Google Sheets ke PostgreSQL. Dengan antarmuka drag-and-drop, Anda bisa menghubungkan kolom sumber ke tabel target, menerapkan transformasi, dan menjalankan migrasi — semuanya dengan monitoring real-time.
+
+### Fitur Utama
+
+- **Canvas Drag-and-Drop** — Antarmuka visual berbasis ReactFlow untuk mapping kolom.
+- **Integrasi Google Sheets** — Koneksi OAuth2 dengan preview data langsung.
+- **AI-Assisted Mapping** — Saran otomatis dari Claude untuk mapping dan deteksi tipe data.
+- **Monitoring Real-time** — Progress bar, hitungan baris, dan stream error via WebSocket.
+- **Validasi Per-Baris** — Pengecekan constraint dan deteksi duplikat sebelum insert.
+- **Preview SQL** — Lihat statement INSERT/UPSERT sebelum eksekusi.
+
+### Teknologi
+
+Python, FastAPI, Next.js 14, PostgreSQL, Redis, Celery, ReactFlow, WebSocket
 ## License
 
 This project is part of the [BaoDev.studio](https://baodev.studio/) portfolio. Source code is available for review and learning purposes.
