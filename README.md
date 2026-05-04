@@ -11,3 +11,82 @@
 
 # Relational Data Mapper (RDM)
 
+**Visual ETL pipeline that maps Google Sheets data to PostgreSQL with drag-and-drop canvas, AI-assisted transformations, and real-time execution.**
+
+Stop writing one-off migration scripts. Map your spreadsheet data visually and let RDM handle the rest.
+
+## What It Does
+
+RDM is a visual data mapping platform that lets you connect Google Sheets (or CSV/Excel), preview the data, drag-and-drop columns onto target database tables, apply transformations, and execute the migration — all from an interactive canvas UI with real-time progress tracking.
+
+## Key Features
+
+- **Drag-and-Drop Mapping Canvas** — ReactFlow-based visual interface for connecting source columns to target tables with transformation nodes.
+- **Google Sheets Integration** — OAuth2 connection with live data preview, sheet selection, and change detection.
+- **AI-Assisted Schema Mapping** — Claude-powered suggestions for column mapping, type detection, and transformation rules.
+- **Real-Time Execution Monitoring** — WebSocket-driven progress bars, row counts, error streams, and ETA calculations.
+- **Row-Level Validation** — Constraint checking, duplicate detection, foreign key verification before insert.
+- **Generated SQL Preview** — See the exact INSERT/UPSERT statements before execution.
+- **Async Processing** — Celery workers handle large datasets without blocking the UI.
+- **Conflict Resolution** — Detect and resolve duplicate keys, type mismatches, and constraint violations interactively.
+- **Incremental Sync** — Re-run mappings to sync only changed rows.
+- **Rollback Support** — Undo migrations with generated DELETE/restore scripts.
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Backend | Python, FastAPI |
+| Frontend | Next.js 14, ReactFlow, Tailwind CSS |
+| Database | PostgreSQL |
+| Cache | Redis |
+| Queue | Celery + Redis |
+| Real-time | WebSocket (FastAPI) |
+| AI | Claude API (schema suggestions) |
+| Auth | JWT + OAuth2 (Google) |
+
+## Architecture
+
+```
+Google Sheets → OAuth2 → RDM Backend → Mapping Engine
+                                      → Transformation Pipeline
+                                      → Validation Layer
+                                      → PostgreSQL Target
+                                      ↕ WebSocket → Frontend Canvas
+```
+
+## Getting Started
+
+```bash
+# Clone the repository
+git clone https://gitlab.com/w11ga/rdm.git
+cd rdm
+
+# Start infrastructure
+docker compose up -d
+
+# Run the backend
+cd rdm/backend && pip install -e . && uvicorn src.main:app --reload
+
+# Run the frontend
+cd frontend && pnpm install && pnpm dev
+```
+
+## Project Structure
+
+```
+rdm/
+├── backend/
+│   ├── src/
+│   │   ├── routes/        # API endpoints
+│   │   ├── services/      # Business logic (ETL, transforms, AI)
+│   │   ├── models/        # SQLAlchemy models
+│   │   └── middleware/    # Auth, rate limiting, CORS
+│   └── tests/
+└── frontend/
+    └── src/               # Next.js app with ReactFlow canvas
+```
+
+## License
+
+This project is part of the [BaoDev.studio](https://baodev.studio/) portfolio. Source code is available for review and learning purposes.
